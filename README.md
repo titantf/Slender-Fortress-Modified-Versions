@@ -1,3 +1,44 @@
+# titan.tf fork of Slender Fortress Modified Versions
+
+The branch `titan` is the Slender Fortress that runs on the titan.tf servers: upstream
+[1.8.0 Alpha 2.73d](https://github.com/Mentrillum/Slender-Fortress-Modified-Versions/tree/7bc3ade024d3248aa8f0444a57f717e89e41a031)
+(commit 7bc3ade0) with the changes below, made by titan.tf in December 2026. The other branches are
+upstream's. Slender Fortress is by KitRifty, Kenzzer and Mentrillum; their README follows this part. The
+licence is upstream's GPL-3.0 (`LICENSE`), for our changes too.
+
+## What differs from upstream
+
+[Compare with upstream](https://github.com/titantf/Slender-Fortress-Modified-Versions/compare/7bc3ade024d3248aa8f0444a57f717e89e41a031...titan)
+shows every change.
+
+- `rtv` starts the boss pack vote before the map vote, once per map. `sf2_boss_profile_pack_rtv` sets it:
+  0 nothing, 1 only a chat tip, 2 the vote (default).
+- A boss with proxy models for each difficulty no longer hangs the server while it reads the boss files.
+- A boss pack vote started from the server console shows to players.
+- Bots do not count in the special round vote, or when everyone in the round asks for Nightmare.
+- `sm_sf2_force_escape` checks the player it is used on.
+- Chat lines carry `[SF2]` and go through the message hooks, so another plugin can restyle them. Lines
+  about the round for one player (the camping warning, for example) have no tag and are written to the log.
+- From upstream after 7bc3ade0: `new CBaseNPC()` (286b3821), which the CBaseNPC 1.15 include expects.
+- `include/morecolors.inc` is in the repository (More Colors 1.9.1 by Dr. McKay), because the chat change is in it.
+
+titan.tf's boss packs, settings and gamedata are not here. They are in
+[titantf/titan](https://github.com/titantf/titan/blob/main/docs/game/SLENDER.md), and so are our issues.
+
+## Build
+
+The workflow `Build plugin` compiles `sf2.smx` on each push to `titan` and keeps it as an artifact of the
+run. `.github/workflows/build.yml` names the compiler and the includes it needs, with their versions.
+
+## Take in upstream work
+
+1. Merge the upstream commit or release into `titan`. Do not rebase or force-push: titantf/titan builds from a
+   fixed commit of this branch.
+2. Check that `Build plugin` passes, and update the list above.
+3. Put the new commit in titantf/titan. Until then nothing changes on the servers.
+
+---
+
 Current developer: [Mentrillum](https://steamcommunity.com/id/Mentrillum/)
 
 New versions programmer: [Kenzzer](http://steamcommunity.com/id/Benoist3012/)
