@@ -1,0 +1,93 @@
+name: Build plugin
+
+# Builds sf2.smx from this branch on a free GitHub-hosted runner, the way titantf/titan builds it:
+# the same SourceMod compiler, the same includes and the same options. The file is an artifact of the
+# run. Nothing is released or installed from here.
+on:
+  push:
+    branches: [titan]
+  pull_request:
+    branches: [titan]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  SOURCEMOD_URL: https://sm.alliedmods.net/smdrop/1.12/sourcemod-1.12.0-git7265-linux.tar.gz
+  SOURCEMOD_SHA256: 10e91e2baf0417eb8ee1d2a378f2fc7e4375741fb823773f89f80ce85b277e49
+
+jobs:
+  build:
+    name: sf2.smx (SourceMod 1.12)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The includes that are not in this repository, each from a fixed commit.
+      - name: CBaseNPC 1.15.4.126 includes
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TF2-DMB/CBaseNPC
+          ref: 9b6b503bdd7ff3103bd9e7f519ad181e63f82d73
+          path: deps/cbasenpc
+          sparse-checkout: scripting/include
+          persist-credentials: false
+      - name: CollisionHook 1.4.0.102 include
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: voided/CollisionHook
+          ref: a8724dceea66ac32e4fcc74d9ed257b8e133b01e
+          path: deps/collisionhook
+          sparse-checkout: sourcemod/scripting/include
+          persist-credentials: false
+      - name: TF2Items, TF2Attributes and NativeVotes includes
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: titantf/titan
+          ref: c05db37d59898d329fb713154a13204757dc61a6
+          path: deps/titan
+          sparse-checkout: |
+            /game/tf/addons/sourcemod/scripting/include/tf2items.inc
+            /game/tf/addons/sourcemod/scripting/include/tf2attributes.inc
+            /game/server/plugins/include/nativevotes.inc
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: SourceMod compiler (checksummed)
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/sourcemod.tar.gz" "$SOURCEMOD_URL"
+          echo "$SOURCEMOD_SHA256  $RUNNER_TEMP/sourcemod.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/sm"
+          tar -xzf "$RUNNER_TEMP/sourcemod.tar.gz" -C "$RUNNER_TEMP/sm" addons/sourcemod/scripting
+
+      # Upstream's own compiler warnings are printed, they do not fail the build.
+      - name: Compile
+        working-directory: addons/sourcemod/scripting
+        run: |
+          sm="$RUNNER_TEMP/sm/addons/sourcemod/scripting"
+          deps="$GITHUB_WORKSPACE/deps"
+          mkdir -p "$GITHUB_WORKSPACE/build"
+          "$sm/spcomp64" sf2.sp -i"$PWD/include" \
+            -i"$deps/cbasenpc/scripting/include" \
+            -i"$deps/collisionhook/sourcemod/scripting/include" \
+            -i"$sm/include" \
+            -i"$deps/titan/game/tf/addons/sourcemod/scripting/include" \
+            -i"$deps/titan/game/server/plugins/include" \
+            -O2 -v0 -o"$GITHUB_WORKSPACE/build/sf2.smx"
+          test -s "$GITHUB_WORKSPACE/build/sf2.smx"
+          sha256sum "$GITHUB_WORKSPACE/build/sf2.smx" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sf2-${{ github.sha }}
+          path: build/sf2.smx
+          if-no-files-found: error
+          retention-days: 30
