@@ -1049,6 +1049,8 @@ static Action Timer_StartBossPackVote(Handle timer)
 		return Plugin_Stop;
 	}
 
+	// This timer ends by itself: InitiateBossPackVote must not delete it while it runs (titantf/titan#1992).
+	g_BossPackVoteMapTimer = null;
 	g_BossPackVoteTimer = CreateTimer(5.0, Timer_BossPackVoteLoop, _, TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
 	TriggerTimer(g_BossPackVoteTimer, true);
 
