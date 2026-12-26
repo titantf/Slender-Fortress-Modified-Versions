@@ -1141,7 +1141,8 @@ Action Timer_SlenderChaseBossAttack(Handle timer, any entref)
 				end[2] = effectPos[2] + dir[2] * 9001.0;
 
 				// Fire a bullet (ignoring the shooter).
-				Handle trace = TR_TraceRayFilterEx(effectPos, end, CONTENTS_SOLID | CONTENTS_MOVEABLE | CONTENTS_MIST | CONTENTS_GRATE | CONTENTS_MONSTERCLIP,
+				// Players are CONTENTS_MONSTER: without it the trace goes through them.
+				Handle trace = TR_TraceRayFilterEx(effectPos, end, CONTENTS_SOLID | CONTENTS_MOVEABLE | CONTENTS_MIST | CONTENTS_GRATE | CONTENTS_MONSTERCLIP | CONTENTS_MONSTER,
 				RayType_EndPoint, TraceRayDontHitAnyEntity, slender);
 				if (TR_GetFraction(trace) < 1.0)
 				{
@@ -1587,7 +1588,7 @@ static Action Timer_SlenderChaseBossAttackLaser(Handle timer, any entref)
 		end[1] = effectPos[1] + dir[1] * 9001.0;
 		end[2] = effectPos[2] + dir[2] * 9001.0;
 
-		Handle trace = TR_TraceRayFilterEx(effectPos, end, CONTENTS_SOLID | CONTENTS_MOVEABLE | CONTENTS_MIST | CONTENTS_GRATE | CONTENTS_MONSTERCLIP,
+		Handle trace = TR_TraceRayFilterEx(effectPos, end, CONTENTS_SOLID | CONTENTS_MOVEABLE | CONTENTS_MIST | CONTENTS_GRATE | CONTENTS_MONSTERCLIP | CONTENTS_MONSTER,
 		RayType_EndPoint, TraceRayDontHitAnyEntity, slender);
 		if (TR_GetFraction(trace) < 1.0)
 		{
