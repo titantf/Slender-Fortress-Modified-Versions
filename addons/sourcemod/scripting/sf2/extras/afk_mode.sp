@@ -39,9 +39,15 @@ void AFK_SetAFK(int client)
 	g_AfkNextText[client] = 0.0;
 }
 
+/** Whether the player is away now and reads the away text in the centre of the screen. */
+bool AFK_IsAway(int client)
+{
+	return g_AfkAtGameTime[client] != 0.0 && g_AfkAtGameTime[client] < GetGameTime();
+}
+
 void AFK_CheckTime(int client)
 {
-	if (g_AfkAtGameTime[client] != 0.0 && g_AfkAtGameTime[client] < GetGameTime())
+	if (AFK_IsAway(client))
 	{
 		g_PlayerNoPoints[client] = true;
 

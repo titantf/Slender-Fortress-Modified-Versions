@@ -521,7 +521,6 @@ bool g_PlayerProxy[MAXTF2PLAYERS];
 bool g_PlayerProxyAvailable[MAXTF2PLAYERS];
 Handle g_PlayerProxyAvailableTimer[MAXTF2PLAYERS];
 bool g_PlayerProxyAvailableInForce[MAXTF2PLAYERS];
-int g_PlayerProxyAvailableCount[MAXTF2PLAYERS];
 int g_PlayerProxyMaster[MAXTF2PLAYERS];
 int g_PlayerProxyControl[MAXTF2PLAYERS];
 Handle g_PlayerProxyControlTimer[MAXTF2PLAYERS];
@@ -1472,7 +1471,7 @@ static Action Timer_GlobalGameFrame(Handle timer)
 		}
 		for (int client = 1; client <= MaxClients; client++)
 		{
-			if (!IsClientInGame(client) || IsFakeClient(client) || !IsPlayerAlive(client) || (g_PlayerEliminated[client] && !IsClientInGhostMode(client)) || DidClientEscape(client))
+			if (!IsClientInGame(client) || IsFakeClient(client) || !IsPlayerAlive(client) || (g_PlayerEliminated[client] && !IsClientInGhostMode(client)) || DidClientEscape(client) || AFK_IsAway(client))
 			{
 				continue;
 			}
@@ -2190,7 +2189,7 @@ void OnConVarChanged(Handle cvar, const char[] oldValue, const char[] intValue)
 			{
 				EmitSoundToAll(g_SoundNightmareMode[i]);
 			}
-			SpecialRoundGameText("Its Restart Session time!", "leaderboard_streak");
+			SpecialRoundGameText("It's Restart Session time!", "leaderboard_streak");
 			CPrintToChatAll("{royalblue}%t {default}Your thirst for blood continues? Very well, let the blood spill. Let the demons feed off your unfortunate soul... Difficulty set to {mediumslateblue}%t!", "SF2 Prefix", "SF2 Calamity Difficulty");
 			g_RestartSessionEnabled = true;
 			g_DifficultyConVar.SetInt(Difficulty_Apollyon);
@@ -6983,7 +6982,7 @@ static Action Timer_RoundTimeEscape(Handle timer)
 
 	for (int i = 1; i <= MaxClients; i++)
 	{
-		if (!IsClientInGame(i) || IsFakeClient(i) || (g_PlayerEliminated[i] && !IsClientInGhostMode(i)))
+		if (!IsClientInGame(i) || IsFakeClient(i) || (g_PlayerEliminated[i] && !IsClientInGhostMode(i)) || DidClientEscape(i))
 		{
 			continue;
 		}

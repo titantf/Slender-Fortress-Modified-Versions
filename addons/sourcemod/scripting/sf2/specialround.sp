@@ -344,13 +344,13 @@ static void SpecialRoundCycleFinish()
 
 	if (!SF_SpecialRound(SPECIALROUND_SUPRISE))
 	{
-		char descHud[64];
+		char descHud[128];
 		SpecialRoundGetDescriptionHud(g_SpecialRoundType, descHud, sizeof(descHud));
 
 		char iconHud[64];
 		SpecialRoundGetIconHud(g_SpecialRoundType, iconHud, sizeof(iconHud));
 
-		char descChat[64];
+		char descChat[128];
 		SpecialRoundGetDescriptionChat(g_SpecialRoundType, descChat, sizeof(descChat));
 
 		SpecialRoundGameText(descHud, iconHud);
@@ -925,7 +925,7 @@ void SpecialRoundStart()
 								case 5:
 								{
 									EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_5);
-									CPrintToChatAll("{purple}Snatcher{default}: Oh ho ho! I hope you don't think one measely death gets you out of your contract. We're only getting started.");
+									CPrintToChatAll("{purple}Snatcher{default}: Oh ho ho! I hope you don't think one measly death gets you out of your contract. We're only getting started.");
 								}
 								case 6:
 								{
@@ -935,7 +935,7 @@ void SpecialRoundStart()
 								case 7:
 								{
 									EmitSoundToAll(SNATCHER_APOLLYON_2);
-									CPrintToChatAll("{purple}Snatcher{default}: Hope you enjoyed that one kiddo, because theres a lot more where that came from!");
+									CPrintToChatAll("{purple}Snatcher{default}: Hope you enjoyed that one kiddo, because there's a lot more where that came from!");
 								}
 								case 8:
 								{
@@ -1014,7 +1014,7 @@ void SpecialRoundStart()
 									case 5:
 									{
 										EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_5);
-										CPrintToChatAll("{purple}Snatcher{default}: Oh ho ho! I hope you don't think one measely death gets you out of your contract. We're only getting started.");
+										CPrintToChatAll("{purple}Snatcher{default}: Oh ho ho! I hope you don't think one measly death gets you out of your contract. We're only getting started.");
 									}
 									case 6:
 									{
@@ -1024,7 +1024,7 @@ void SpecialRoundStart()
 									case 7:
 									{
 										EmitSoundToAll(SNATCHER_APOLLYON_2);
-										CPrintToChatAll("{purple}Snatcher{default}: Hope you enjoyed that one kiddo, because theres a lot more where that came from!");
+										CPrintToChatAll("{purple}Snatcher{default}: Hope you enjoyed that one kiddo, because there's a lot more where that came from!");
 									}
 									case 8:
 									{
@@ -1372,13 +1372,13 @@ static Action Timer_SpecialRoundVoteLoop(Handle timer)
 
 Action Timer_DisplaySpecialRound(Handle timer)
 {
-	char descHud[64];
+	char descHud[128];
 	SpecialRoundGetDescriptionHud(g_SpecialRoundType, descHud, sizeof(descHud));
 
 	char iconHud[64];
 	SpecialRoundGetIconHud(g_SpecialRoundType, iconHud, sizeof(iconHud));
 
-	char descChat[64];
+	char descChat[128];
 	SpecialRoundGetDescriptionChat(g_SpecialRoundType, descChat, sizeof(descChat));
 
 	SpecialRoundGameText(descHud, iconHud);
@@ -1400,7 +1400,7 @@ static void SpecialCreateVote()
 	NativeVotes_SetInitiator(voteMenu, NATIVEVOTES_SERVER_INDEX);
 
 	char title[255];
-	FormatEx(title,255,"%t%t","SF2 Prefix","SF2 Special Round Vote Menu Title");
+	FormatEx(title,255,"%t %t","SF2 Prefix","SF2 Special Round Vote Menu Title");
 	NativeVotes_SetDetails(voteMenu,title);
 
 	ArrayList enabledRounds = SpecialEnabledList();

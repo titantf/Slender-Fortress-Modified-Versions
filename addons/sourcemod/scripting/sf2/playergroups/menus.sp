@@ -9,7 +9,7 @@
 void DisplayGroupMainMenuToClient(int client)
 {
 	Handle menu = CreateMenu(Menu_GroupMain);
-	SetMenuTitle(menu, "%t%T\n \n%T\n \n", "SF2 Prefix", "SF2 Group Main Menu Title", client, "SF2 Group Main Menu Description", client);
+	SetMenuTitle(menu, "%t %T\n \n%T\n \n", "SF2 Prefix", "SF2 Group Main Menu Title", client, "SF2 Group Main Menu Description", client);
 
 	int groupIndex = ClientGetPlayerGroup(client);
 	bool groupIsActive = IsPlayerGroupActive(groupIndex);
@@ -78,7 +78,7 @@ void DisplayCreateGroupMenuToClient(int client)
 	}
 
 	Handle menu = CreateMenu(Menu_CreateGroup);
-	SetMenuTitle(menu, "%t%T\n \n%T\n \n", "SF2 Prefix", "SF2 Create Group Menu Title", client, "SF2 Create Group Menu Description", client, GetMaxPlayersForRound(), g_PlayerQueuePoints[client]);
+	SetMenuTitle(menu, "%t %T\n \n%T\n \n", "SF2 Prefix", "SF2 Create Group Menu Title", client, "SF2 Create Group Menu Description", client, GetMaxPlayersForRound(), g_PlayerQueuePoints[client]);
 
 	char buffer[256];
 	Format(buffer, sizeof(buffer), "%T", "Yes", client);
@@ -147,7 +147,7 @@ void DisplayLeaveGroupMenuToClient(int client)
 	GetPlayerGroupName(groupIndex, groupName, sizeof(groupName));
 
 	Handle menu = CreateMenu(Menu_LeaveGroup);
-	SetMenuTitle(menu, "%t%T\n \n%T\n \n", "SF2 Prefix", "SF2 Leave Group Menu Title", client, "SF2 Leave Group Menu Description", client, groupName);
+	SetMenuTitle(menu, "%t %T\n \n%T\n \n", "SF2 Prefix", "SF2 Leave Group Menu Title", client, "SF2 Leave Group Menu Description", client, groupName);
 
 	char buffer[256];
 	Format(buffer, sizeof(buffer), "%T", "Yes", client);
@@ -208,7 +208,7 @@ void DisplayAdminGroupMenuToClient(int client)
 	int queuePoints = GetPlayerGroupQueuePoints(groupIndex);
 
 	Handle menu = CreateMenu(Menu_AdminGroup);
-	SetMenuTitle(menu, "%t%T\n \n%T\n \n", "SF2 Prefix", "SF2 Admin Group Menu Title", client, "SF2 Admin Group Menu Description", client, groupName, leaderName, memberCount, maxPlayers, queuePoints);
+	SetMenuTitle(menu, "%t %T\n \n%T\n \n", "SF2 Prefix", "SF2 Admin Group Menu Title", client, "SF2 Admin Group Menu Description", client, groupName, leaderName, memberCount, maxPlayers, queuePoints);
 
 	char buffer[256];
 	Format(buffer, sizeof(buffer), "%T", "SF2 View Group Members Menu Title", client);
@@ -318,7 +318,7 @@ void DisplayViewGroupMembersMenuToClient(int client)
 	if (playerCount)
 	{
 		Handle menu = CreateMenu(Menu_ViewGroupMembers);
-		SetMenuTitle(menu, "%t%T\n \n%T\n \n", "SF2 Prefix", "SF2 View Group Members Menu Title", client, "SF2 View Group Members Menu Description", client);
+		SetMenuTitle(menu, "%t %T\n \n%T\n \n", "SF2 Prefix", "SF2 View Group Members Menu Title", client, "SF2 View Group Members Menu Description", client);
 
 		char userId[32];
 		char name[MAX_NAME_LENGTH];
@@ -413,7 +413,7 @@ void DisplaySetGroupLeaderMenuToClient(int client)
 	if (playerCount)
 	{
 		Handle menu = CreateMenu(Menu_SetGroupLeader);
-		SetMenuTitle(menu, "%t%T\n \n%T\n \n", "SF2 Prefix", "SF2 Set Group Leader Menu Title", client, "SF2 Set Group Leader Menu Description", client);
+		SetMenuTitle(menu, "%t %T\n \n%T\n \n", "SF2 Prefix", "SF2 Set Group Leader Menu Title", client, "SF2 Set Group Leader Menu Description", client);
 
 		char userId[32];
 		char name[MAX_NAME_LENGTH];
@@ -531,7 +531,7 @@ void DisplayKickFromGroupMenuToClient(int client)
 	if (playerCount)
 	{
 		Handle menu = CreateMenu(Menu_KickFromGroup);
-		SetMenuTitle(menu, "%t%T\n \n%T\n \n", "SF2 Prefix", "SF2 Kick From Group Menu Title", client, "SF2 Kick From Group Menu Description", client);
+		SetMenuTitle(menu, "%t %T\n \n%T\n \n", "SF2 Prefix", "SF2 Kick From Group Menu Title", client, "SF2 Kick From Group Menu Description", client);
 
 		char userId[32];
 		char name[MAX_NAME_LENGTH];
@@ -624,7 +624,7 @@ void DisplaySetGroupNameMenuToClient(int client)
 	}
 
 	Handle menu = CreateMenu(Menu_SetGroupName);
-	SetMenuTitle(menu, "%t%T\n \n%T\n \n", "SF2 Prefix", "SF2 Set Group Name Menu Title", client, "SF2 Set Group Name Menu Description", client);
+	SetMenuTitle(menu, "%t %T\n \n%T\n \n", "SF2 Prefix", "SF2 Set Group Name Menu Title", client, "SF2 Set Group Name Menu Description", client);
 
 	char buffer[256];
 	Format(buffer, sizeof(buffer), "%T", "Back", client);
@@ -706,7 +706,7 @@ void DisplayInviteToGroupMenuToClient(int client)
 	if (playerCount)
 	{
 		Handle menu = CreateMenu(Menu_InviteToGroup);
-		SetMenuTitle(menu, "%t%T\n \n%T\n \n", "SF2 Prefix", "SF2 Invite To Group Menu Title", client, "SF2 Invite To Group Menu Description", client);
+		SetMenuTitle(menu, "%t %T\n \n%T\n \n", "SF2 Prefix", "SF2 Invite To Group Menu Title", client, "SF2 Invite To Group Menu Description", client);
 
 		char userId[32];
 		char name[MAX_NAME_LENGTH];

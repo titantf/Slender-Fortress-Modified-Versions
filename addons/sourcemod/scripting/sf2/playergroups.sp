@@ -134,7 +134,7 @@ void SendPlayerGroupInvitation(int client,int groupID,int inviter=-1)
 	}
 
 	Handle menu = CreateMenu(Menu_GroupInvite);
-	SetMenuTitle(menu, "%t%T\n \n", "SF2 Prefix", "SF2 Group Invite Menu Description", client, leaderName, groupName);
+	SetMenuTitle(menu, "%t %T\n \n", "SF2 Prefix", "SF2 Group Invite Menu Description", client, leaderName, groupName);
 
 	char groupIDString[64];
 	FormatEx(groupIDString, sizeof(groupIDString), "%d", groupID);
@@ -220,7 +220,7 @@ void DisplayResetGroupQueuePointsMenuToClient(int client)
 	}
 
 	Handle menu = CreateMenu(Menu_ResetGroupQueuePoints);
-	SetMenuTitle(menu, "%t%T\n \n%T\n \n", "SF2 Prefix", "SF2 Reset Group Queue Points Menu Title", client, "SF2 Reset Group Queue Points Menu Description", client);
+	SetMenuTitle(menu, "%t %T\n \n%T\n \n", "SF2 Prefix", "SF2 Reset Group Queue Points Menu Title", client, "SF2 Reset Group Queue Points Menu Description", client);
 
 	char buffer[256];
 	FormatEx(buffer, sizeof(buffer), "%T", "Yes", client);

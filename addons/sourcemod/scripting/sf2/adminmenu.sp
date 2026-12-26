@@ -45,7 +45,7 @@ public void OnAdminMenuReady(Handle topMenu)
 static void DisplayPlayerForceProxyAdminMenu(int client)
 {
 	Handle menuHandle = CreateMenu(AdminMenu_PlayerForceProxy);
-	SetMenuTitle(menuHandle, "%t%T\n \n", "SF2 Prefix", "SF2 Admin Menu Player Force Proxy", client);
+	SetMenuTitle(menuHandle, "%t %T\n \n", "SF2 Prefix", "SF2 Admin Menu Player Force Proxy", client);
 	AddTargetsToMenu(menuHandle, client);
 	SetMenuExitBackButton(menuHandle, true);
 	DisplayMenu(menuHandle, client, MENU_TIME_FOREVER);
@@ -55,7 +55,7 @@ static int AdminTopMenu_PlayerForceProxy(Handle topmenu, TopMenuAction action, T
 {
 	if (action == TopMenuAction_DisplayOption)
 	{
-		FormatEx(buffer, maxlength, "%t%T", "SF2 Prefix", "SF2 Admin Menu Player Force Proxy", param);
+		FormatEx(buffer, maxlength, "%t %T", "SF2 Prefix", "SF2 Admin Menu Player Force Proxy", param);
 	}
 	else if (action == TopMenuAction_SelectOption)
 	{
@@ -104,7 +104,7 @@ static int AdminMenu_PlayerForceProxy(Handle menu, MenuAction action,int param1,
 			}
 			else
 			{
-				SetMenuTitle(menuHandle, "%t%T\n \n", "SF2 Prefix", "SF2 Admin Menu Player Force Proxy Boss", param1, name);
+				SetMenuTitle(menuHandle, "%t %T\n \n", "SF2 Prefix", "SF2 Admin Menu Player Force Proxy Boss", param1, name);
 				SetMenuExitBackButton(menuHandle, true);
 				DisplayMenu(menuHandle, param1, MENU_TIME_FOREVER);
 			}
@@ -172,7 +172,7 @@ static int AdminMenu_PlayerForceProxyBoss(Handle menu, MenuAction action,int par
 static void DisplayPlayerSetPlayStateAdminMenu(int client)
 {
 	Handle menuHandle = CreateMenu(AdminMenu_PlayerSetPlayState);
-	SetMenuTitle(menuHandle, "%t%T\n \n", "SF2 Prefix", "SF2 Admin Menu Player Set Play State", client);
+	SetMenuTitle(menuHandle, "%t %T\n \n", "SF2 Prefix", "SF2 Admin Menu Player Set Play State", client);
 	AddTargetsToMenu(menuHandle, client);
 	SetMenuExitBackButton(menuHandle, true);
 	DisplayMenu(menuHandle, client, MENU_TIME_FOREVER);
@@ -182,7 +182,7 @@ static int AdminTopMenu_PlayerSetPlayState(Handle topmenu, TopMenuAction action,
 {
 	if (action == TopMenuAction_DisplayOption)
 	{
-		FormatEx(buffer, maxlength, "%t%T", "SF2 Prefix", "SF2 Admin Menu Player Set Play State", param);
+		FormatEx(buffer, maxlength, "%t %T", "SF2 Prefix", "SF2 Admin Menu Player Set Play State", param);
 	}
 	else if (action == TopMenuAction_SelectOption)
 	{
@@ -211,7 +211,7 @@ static int AdminMenu_PlayerSetPlayState(Handle menu, MenuAction action,int param
 		int client = GetClientOfUserId(StringToInt(userId));
 		if (client <= 0)
 		{
-			CPrintToChat(param1, "{royalblue}%t{default}%T", "SF2 Prefix", "SF2 Player Does Not Exist", param1);
+			CPrintToChat(param1, "{royalblue}%t {default}%T", "SF2 Prefix", "SF2 Player Does Not Exist", param1);
 			DisplayPlayerSetPlayStateAdminMenu(param1);
 		}
 		else
@@ -220,7 +220,7 @@ static int AdminMenu_PlayerSetPlayState(Handle menu, MenuAction action,int param
 			FormatEx(name, sizeof(name), "%N", client);
 
 			Handle menuHandle = CreateMenu(AdminMenu_PlayerSetPlayStateConfirm);
-			SetMenuTitle(menuHandle, "%t%T\n \n", "SF2 Prefix", "SF2 Admin Menu Player Set Play State Confirm", param1, name);
+			SetMenuTitle(menuHandle, "%t %T\n \n", "SF2 Prefix", "SF2 Admin Menu Player Set Play State Confirm", param1, name);
 			char buffer[256];
 			FormatEx(buffer, sizeof(buffer), "%T", "SF2 In", param1);
 			AddMenuItem(menuHandle, userId, buffer);
@@ -253,7 +253,7 @@ static int AdminMenu_PlayerSetPlayStateConfirm(Handle menu, MenuAction action,in
 		int client = GetClientOfUserId(StringToInt(userId));
 		if (client <= 0)
 		{
-			CPrintToChat(param1, "{royalblue}%t{default}%T", "SF2 Prefix", "SF2 Player Does Not Exist", param1);
+			CPrintToChat(param1, "{royalblue}%t {default}%T", "SF2 Prefix", "SF2 Player Does Not Exist", param1);
 		}
 		else
 		{
@@ -279,7 +279,7 @@ static int AdminMenu_PlayerSetPlayStateConfirm(Handle menu, MenuAction action,in
 static void DisplayBossMainAdminMenu(int client)
 {
 	Handle menuHandle = CreateMenu(AdminMenu_BossMain);
-	SetMenuTitle(menuHandle, "%t%T\n \n", "SF2 Prefix", "SF2 Admin Menu Boss Main", client);
+	SetMenuTitle(menuHandle, "%t %T\n \n", "SF2 Prefix", "SF2 Admin Menu Boss Main", client);
 
 	char buffer[512];
 	FormatEx(buffer, sizeof(buffer), "%T", "SF2 Admin Menu Add Boss", client);
@@ -354,7 +354,7 @@ static int AdminTopMenu_BossMain(Handle topmenu, TopMenuAction action, TopMenuOb
 {
 	if (action == TopMenuAction_DisplayOption)
 	{
-		FormatEx(buffer, maxlength, "%t%T", "SF2 Prefix", "SF2 Admin Menu Boss Main", param);
+		FormatEx(buffer, maxlength, "%t %T", "SF2 Prefix", "SF2 Admin Menu Boss Main", param);
 	}
 	else if (action == TopMenuAction_SelectOption)
 	{
@@ -369,7 +369,7 @@ static bool DisplayAddBossAdminMenu(int client) //Use for view boss list
 	if (bossList != null)
 	{
 		Handle menuHandle = CreateMenu(AdminMenu_AddBoss);
-		SetMenuTitle(menuHandle, "%t%T\n \n", "SF2 Prefix", "SF2 Admin Menu Add Boss", client);
+		SetMenuTitle(menuHandle, "%t %T\n \n", "SF2 Prefix", "SF2 Admin Menu Add Boss", client);
 
 		char profile[SF2_MAX_PROFILE_NAME_LENGTH];
 		char displayName[SF2_MAX_NAME_LENGTH];
@@ -426,7 +426,7 @@ static bool DisplayAddFakeBossAdminMenu(int client)
 	if (bossList != null)
 	{
 		Handle menuHandle = CreateMenu(AdminMenu_AddFakeBoss);
-		SetMenuTitle(menuHandle, "%t%T\n \n", "SF2 Prefix", "SF2 Admin Menu Add Fake Boss", client);
+		SetMenuTitle(menuHandle, "%t %T\n \n", "SF2 Prefix", "SF2 Admin Menu Add Fake Boss", client);
 
 		char profile[SF2_MAX_PROFILE_NAME_LENGTH];
 		char displayName[SF2_MAX_NAME_LENGTH];
@@ -535,7 +535,7 @@ static bool DisplayRemoveBossAdminMenu(int client)
 		}
 		else
 		{
-			SetMenuTitle(menuHandle, "%t%T\n \n", "SF2 Prefix", "SF2 Admin Menu Remove Boss", client);
+			SetMenuTitle(menuHandle, "%t %T\n \n", "SF2 Prefix", "SF2 Admin Menu Remove Boss", client);
 			SetMenuExitBackButton(menuHandle, true);
 			DisplayMenu(menuHandle, client, MENU_TIME_FOREVER);
 			return true;
@@ -590,7 +590,7 @@ static bool DisplaySpawnBossAdminMenu(int client)
 		}
 		else
 		{
-			SetMenuTitle(menuHandle, "%t%T\n \n", "SF2 Prefix", "SF2 Admin Menu Spawn Boss", client);
+			SetMenuTitle(menuHandle, "%t %T\n \n", "SF2 Prefix", "SF2 Admin Menu Spawn Boss", client);
 			SetMenuExitBackButton(menuHandle, true);
 			DisplayMenu(menuHandle, client, MENU_TIME_FOREVER);
 			return true;
@@ -645,7 +645,7 @@ static bool DisplayBossAttackWaitersAdminMenu(int client)
 		}
 		else
 		{
-			SetMenuTitle(menuHandle, "%t%T\n \n", "SF2 Prefix", "SF2 Admin Menu Boss Attack Waiters", client);
+			SetMenuTitle(menuHandle, "%t %T\n \n", "SF2 Prefix", "SF2 Admin Menu Boss Attack Waiters", client);
 			SetMenuExitBackButton(menuHandle, true);
 			DisplayMenu(menuHandle, client, MENU_TIME_FOREVER);
 			return true;
@@ -692,7 +692,7 @@ static int AdminMenu_BossAttackWaiters(Handle menu, MenuAction action,int param1
 			}
 
 			Handle menuHandle = CreateMenu(AdminMenu_BossAttackWaitersConfirm);
-			SetMenuTitle(menuHandle, "%t%T\n \n", "SF2 Prefix", "SF2 Admin Menu Boss Attack Waiters Confirm", param1, name);
+			SetMenuTitle(menuHandle, "%t %T\n \n", "SF2 Prefix", "SF2 Admin Menu Boss Attack Waiters Confirm", param1, name);
 			char buffer[256];
 			FormatEx(buffer, sizeof(buffer), "%T", "Yes", param1);
 			AddMenuItem(menuHandle, id, buffer);
@@ -759,7 +759,7 @@ static bool DisplayBossTeleportAdminMenu(int client)
 		}
 		else
 		{
-			SetMenuTitle(menuHandle, "%t%T\n \n", "SF2 Prefix", "SF2 Admin Menu Boss Teleport", client);
+			SetMenuTitle(menuHandle, "%t %T\n \n", "SF2 Prefix", "SF2 Admin Menu Boss Teleport", client);
 			SetMenuExitBackButton(menuHandle, true);
 			DisplayMenu(menuHandle, client, MENU_TIME_FOREVER);
 			return true;
@@ -806,7 +806,7 @@ static int AdminMenu_BossTeleport(Handle menu, MenuAction action,int param1,int 
 			}
 
 			Handle menuHandle = CreateMenu(AdminMenu_BossTeleportConfirm);
-			SetMenuTitle(menuHandle, "%t%T\n \n", "SF2 Prefix", "SF2 Admin Menu Boss Teleport Confirm", param1, name);
+			SetMenuTitle(menuHandle, "%t %T\n \n", "SF2 Prefix", "SF2 Admin Menu Boss Teleport Confirm", param1, name);
 			char buffer[256];
 			FormatEx(buffer, sizeof(buffer), "%T", "Yes", param1);
 			AddMenuItem(menuHandle, id, buffer);
@@ -901,7 +901,7 @@ static bool DisplayOverrideBossAdminMenu(int client)
 			strcopy(profileDisplayName, sizeof(profileDisplayName), "---");
 		}
 
-		SetMenuTitle(menuHandle, "%t%T\n%T\n \n", "SF2 Prefix", "SF2 Admin Menu Override Boss", client, "SF2 Admin Menu Current Boss Override", client, profileDisplayName);
+		SetMenuTitle(menuHandle, "%t %T\n%T\n \n", "SF2 Prefix", "SF2 Admin Menu Override Boss", client, "SF2 Admin Menu Current Boss Override", client, profileDisplayName);
 
 		DisplayMenu(menuHandle, client, MENU_TIME_FOREVER);
 

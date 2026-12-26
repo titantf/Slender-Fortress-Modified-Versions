@@ -111,7 +111,6 @@ void ClientStartProxyForce(int client, int slenderID, const float pos[3], int sp
 	}
 	g_PlayerProxyAskSpawnPoint[client] = EnsureEntRef(spawnPoint);
 
-	g_PlayerProxyAvailableCount[client] = 0;
 	g_PlayerProxyAvailableInForce[client] = true;
 	g_PlayerProxyAvailableTimer[client] = CreateTimer(1.0, Timer_ClientForceProxy, GetClientUserId(client), TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
 	TriggerTimer(g_PlayerProxyAvailableTimer[client], true);
@@ -126,7 +125,6 @@ void ClientStartProxyForce(int client, int slenderID, const float pos[3], int sp
 
 void ClientStopProxyForce(int client)
 {
-	g_PlayerProxyAvailableCount[client] = 0;
 	g_PlayerProxyAvailableInForce[client] = false;
 	g_PlayerProxyAvailableTimer[client] = null;
 }
@@ -176,24 +174,18 @@ Action Timer_ClientForceProxy(Handle timer, any userid)
 
 			if (numProxies < maxProxies)
 			{
-				if (g_PlayerProxyAvailableCount[client] > 0)
+				ClientEnableProxy(client, bossIndex, g_PlayerProxyAskPosition[client], g_PlayerProxyAskSpawnPoint[client]);
+				if (g_PlayerProxy[client])
 				{
-					g_PlayerProxyAvailableCount[client]--;
-
+					// Nobody asked the player, so say what just happened.
 					SetHudTextParams(-1.0, 0.25,
-						1.0,
+						5.0,
 						255, 255, 255, 255,
 						_,
 						_,
 						0.25, 1.25);
 
-					ShowSyncHudText(client, g_HudSync, "%T", "SF2 Proxy Force Message", client, g_PlayerProxyAvailableCount[client]);
-
-					return Plugin_Continue;
-				}
-				else
-				{
-					ClientEnableProxy(client, bossIndex, g_PlayerProxyAskPosition[client], g_PlayerProxyAskSpawnPoint[client]);
+					ShowSyncHudText(client, g_HudSync, "%T", "SF2 Proxy Ask Menu Title", client);
 				}
 			}
 			else

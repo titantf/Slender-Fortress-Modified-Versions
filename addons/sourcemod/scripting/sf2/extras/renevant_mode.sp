@@ -194,7 +194,7 @@ static void Renevant_DoWaveAction(RenevantWave action)
 						case 5:
 						{
 							EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_5);
-							CPrintToChatAll("{purple}Snatcher{default}: Oh ho ho! I hope you don't think one measely death gets you out of your contract. We're only getting started.");
+							CPrintToChatAll("{purple}Snatcher{default}: Oh ho ho! I hope you don't think one measly death gets you out of your contract. We're only getting started.");
 						}
 						case 6:
 						{
@@ -204,7 +204,7 @@ static void Renevant_DoWaveAction(RenevantWave action)
 						case 7:
 						{
 							EmitSoundToAll(SNATCHER_APOLLYON_2);
-							CPrintToChatAll("{purple}Snatcher{default}: Hope you enjoyed that one kiddo, because theres a lot more where that came from!");
+							CPrintToChatAll("{purple}Snatcher{default}: Hope you enjoyed that one kiddo, because there's a lot more where that came from!");
 						}
 						case 8:
 						{
