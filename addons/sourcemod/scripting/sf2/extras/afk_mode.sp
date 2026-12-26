@@ -6,9 +6,11 @@
 #pragma semicolon 1
 
 static float g_AfkAtGameTime[MAXTF2PLAYERS];
+static float g_AfkNextText[MAXTF2PLAYERS];
 
 void AFK_SetTime(int client, bool reset = true)
 {
+	g_AfkNextText[client] = 0.0;
 	if (g_AfkAtGameTime[client] != 0.0 && g_AfkAtGameTime[client] < GetGameTime())
 	{
 		g_PlayerNoPoints[client] = false;
@@ -34,6 +36,7 @@ void AFK_SetAFK(int client)
 {
 	g_PlayerNoPoints[client] = true;
 	g_AfkAtGameTime[client] = 1.0;
+	g_AfkNextText[client] = 0.0;
 }
 
 void AFK_CheckTime(int client)
@@ -41,6 +44,12 @@ void AFK_CheckTime(int client)
 	if (g_AfkAtGameTime[client] != 0.0 && g_AfkAtGameTime[client] < GetGameTime())
 	{
 		g_PlayerNoPoints[client] = true;
-		PrintCenterText(client, "%T", "SF2 AFK Status", client);
+
+		// Runs on every tick of the player: the text stays on the screen for longer than a second, and a bot reads none.
+		if (g_AfkNextText[client] <= GetGameTime() && !IsFakeClient(client))
+		{
+			g_AfkNextText[client] = GetGameTime() + 1.0;
+			PrintCenterText(client, "%T", "SF2 AFK Status", client);
+		}
 	}
 }

@@ -21,6 +21,7 @@ shows every change.
   commands answer in the server console.
 - Chat lines carry `[SF2]` and go through the message hooks, so another plugin can restyle them. Lines
   about the round for one player (the camping warning, for example) have no tag and are written to the log.
+- The text for a player who is away goes out once a second, not on every tick, and not to bots.
 - From upstream after 7bc3ade0: `new CBaseNPC()` (286b3821), which the CBaseNPC 1.15 include expects.
 - `include/morecolors.inc` is in the repository (More Colors 1.9.1 by Dr. McKay), because the chat change is in it.
 
