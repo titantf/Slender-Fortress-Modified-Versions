@@ -379,6 +379,7 @@ void SDK_Init()
 	{
 		SetFailState("Failed to create hook CTFWeaponBase::GetCustomDamageType offset from SF2 gamedata!");
 	}
+	g_DHookWeaponGetCustomDamageTypeKeep = new DynamicHook(offset, HookType_Raw, ReturnType_Int, ThisPointer_Address);
 
 	offset = gameData.GetOffset("CBaseProjectile::CanCollideWithTeammates");
 	g_DHookProjectileCanCollideWithTeammates = new DynamicHook(offset, HookType_Entity, ReturnType_Bool, ThisPointer_CBaseEntity);

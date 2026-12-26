@@ -829,6 +829,7 @@ DynamicHook g_DHookWantsLagCompensationOnEntity;
 DynamicHook g_DHookShouldTransmit;
 DynamicHook g_DHookUpdateTransmitState;
 DynamicHook g_DHookWeaponGetCustomDamageType;
+DynamicHook g_DHookWeaponGetCustomDamageTypeKeep;
 DynamicHook g_DHookProjectileCanCollideWithTeammates;
 
 // SourceTV userid used for boss name
@@ -5731,6 +5732,11 @@ Action Timer_StopAirDash(Handle timer, any userid)
 	return Plugin_Stop;
 }
 
+static void Frame_SwitchBot(any userid)
+{
+	Timer_SwitchBot(null, userid);
+}
+
 Action Timer_SwitchBot(Handle timer, any userid)
 {
 	if (!g_Enabled)
@@ -5751,6 +5757,12 @@ Action Timer_SwitchBot(Handle timer, any userid)
 
 	if (!IsPlayerAlive(client))
 	{
+		return Plugin_Stop;
+	}
+
+	if (IsTickFullOfWeaponChanges())
+	{
+		RequestFrame(Frame_SwitchBot, userid);
 		return Plugin_Stop;
 	}
 

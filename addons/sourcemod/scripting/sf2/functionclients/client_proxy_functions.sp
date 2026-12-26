@@ -5,6 +5,9 @@
 
 #pragma semicolon 1
 
+// titan: players that get other weapons in one tick, about 1 ms each.
+#define WEAPON_CHANGES_PER_TICK 3
+
 static int g_ActionItemIndexes[] = { 57, 231 };
 
 //Proxy model
@@ -1039,6 +1042,33 @@ void SF2_RefreshRestrictions()
 		}
 	}
 }
+/**
+ * True when enough players got other weapons in this tick already (titantf/titan#2632).
+ * All players spawn at once at a round start, and doing them all in one tick froze the server for a moment.
+ */
+bool IsTickFullOfWeaponChanges()
+{
+	static int lastTick, done;
+	int tick = GetGameTickCount();
+	if (tick != lastTick)
+	{
+		lastTick = tick;
+		done = 0;
+	}
+	return ++done > WEAPON_CHANGES_PER_TICK;
+}
+
+static Handle g_PlayerPostWeaponsWaiting[MAXTF2PLAYERS];
+
+static void Frame_ClientPostWeapons(any userid)
+{
+	int client = GetClientOfUserId(userid);
+	if (client > 0)
+	{
+		Timer_ClientPostWeapons(g_PlayerPostWeaponsWaiting[client], userid);
+	}
+}
+
 Action Timer_ClientPostWeapons(Handle timer, any userid)
 {
 	int client = GetClientOfUserId(userid);
@@ -1059,6 +1089,13 @@ Action Timer_ClientPostWeapons(Handle timer, any userid)
 
 	if (timer != g_PlayerPostWeaponsTimer[client])
 	{
+		return Plugin_Stop;
+	}
+
+	if (IsTickFullOfWeaponChanges())
+	{
+		g_PlayerPostWeaponsWaiting[client] = timer;
+		RequestFrame(Frame_ClientPostWeapons, userid);
 		return Plugin_Stop;
 	}
 

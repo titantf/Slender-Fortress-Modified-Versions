@@ -294,6 +294,39 @@ public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] weaponName
 	return Plugin_Continue;
 }
 
+/**
+ * Metamod changes a weapon class's function table with the first hook on a weapon of that class and back with the last
+ * one, and reads the server's whole memory list each time. At a round start that was a part of a freeze
+ * (titantf/titan#2632). So the first weapon of each class keeps a hook that does nothing, and the table stays as it is.
+ */
+static void KeepWeaponClassHooked(int weapon)
+{
+	static ArrayList classes, hooks;
+	if (classes == null)
+	{
+		classes = new ArrayList();
+		hooks = new ArrayList();
+	}
+	Address address = GetEntityAddress(weapon);
+	int table = LoadFromAddress(address, NumberType_Int32);
+	if (classes.FindValue(table) != -1)
+	{
+		return;
+	}
+	int hook = g_DHookWeaponGetCustomDamageTypeKeep.HookRaw(Hook_Pre, address, Hook_WeaponKeepHooked);
+	// DHooks answers with the old hook when a removed weapon had the same address: then the next one of this class.
+	if (hook != INVALID_HOOK_ID && hooks.FindValue(hook) == -1)
+	{
+		hooks.Push(hook);
+		classes.Push(table);
+	}
+}
+
+static MRESReturn Hook_WeaponKeepHooked(Address weapon, DHookReturn returnHandle)
+{
+	return MRES_Ignored;
+}
+
 void Hook_ClientWeaponEquipPost(int client, int weapon)
 {
 	if (!IsValidClient(client) || !IsClientInGame(client) || !IsValidEdict(weapon))
@@ -301,6 +334,7 @@ void Hook_ClientWeaponEquipPost(int client, int weapon)
 		return;
 	}
 	g_DHookWeaponGetCustomDamageType.HookEntity(Hook_Pre, weapon, Hook_WeaponGetCustomDamageType);
+	KeepWeaponClassHooked(weapon);
 }
 
 Action Hook_TEFireBullets(const char[] te_name,const int[] players,int numClients, float delay)
