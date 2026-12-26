@@ -24,6 +24,8 @@ shows every change.
 - The text for a player who is away goes out once a second, not on every tick, and not to bots.
 - At a round start the players' weapons change over some ticks, not all in one, and hooks on weapons stay in place, so the
   server no longer freezes for a moment.
+- A boss that looks for a hidden spot takes out the spots it cannot use, so it appears when one is free. Its idle time
+  after a spawn is the one of the round's difficulty.
 - From upstream after 7bc3ade0: `new CBaseNPC()` (286b3821), which the CBaseNPC 1.15 include expects.
 - `include/morecolors.inc` is in the repository (More Colors 1.9.1 by Dr. McKay), because the chat change is in it.
 

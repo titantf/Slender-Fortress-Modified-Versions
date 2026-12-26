@@ -784,6 +784,8 @@ Action Timer_SlenderChaseBossThink(Handle timer, any entref) //God damn you are 
 				}
 				else
 				{
+					// Out of the list, or this loop never ends.
+					g_NpcChaseOnLookTarget[chaserBoss.Index].Erase(i);
 					i--;
 				}
 			}

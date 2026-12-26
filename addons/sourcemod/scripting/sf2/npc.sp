@@ -2937,10 +2937,7 @@ void SpawnSlender(SF2NPC_BaseNPC Npc, const float pos[3])
 			g_SlenderNextMoanSound[bossIndex] = 0.0;
 			g_SlenderTauntAlertCount[bossIndex] = 0;
 
-			for (int difficulty2 = 0; difficulty2 < Difficulty_Max; difficulty2++)
-			{
-				g_SlenderTimeUntilKill[bossIndex] = GetGameTime() + NPCGetIdleLifetime(bossIndex, difficulty2);
-			}
+			g_SlenderTimeUntilKill[bossIndex] = GetGameTime() + NPCGetIdleLifetime(bossIndex, GetLocalGlobalDifficulty(bossIndex));
 
 			g_SlenderTimeUntilRecover[bossIndex] = -1.0;
 			g_SlenderTimeUntilAlert[bossIndex] = -1.0;
@@ -4347,7 +4344,7 @@ static Action Timer_SlenderTeleportThink(Handle timer, any bossIndex)
 					float spawnPos[3], playerPos[3];
 					bool canSpawn = true;
 
-					while (validAreaCount > 1)
+					while (validAreaCount > 0)
 					{
 						randomCell = GetRandomInt(0, validAreaCount - 1);
 						randomArea = areaArray.Get(randomCell);
@@ -4368,13 +4365,7 @@ static Action Timer_SlenderTeleportThink(Handle timer, any bossIndex)
 						TR_TraceHullFilter(spawnPos, spawnPos, traceMins, traceMaxs, MASK_NPCSOLID, TraceRayDontHitEntity);
 						if (TR_DidHit())
 						{
-							area = NULL_AREA;
-							validAreaCount--;
-							int findValue = areaArray.FindValue(randomCell);
-							if (findValue != -1)
-							{
-								areaArray.Erase(findValue);
-							}
+							canSpawn = false;
 						}
 						else
 						{
@@ -4394,41 +4385,20 @@ static Action Timer_SlenderTeleportThink(Handle timer, any bossIndex)
 								GetClientAbsOrigin(i, playerPos);
 								if (GetVectorSquareMagnitude(spawnPos, playerPos) <= SquareFloat(teleportMinRange))
 								{
-									area = NULL_AREA;
-									validAreaCount--;
-									int findValue = areaArray.FindValue(randomCell);
-									if (findValue != -1 && findValue < validAreaCount)
-									{
-										areaArray.Erase(findValue);
-									}
 									canSpawn = false;
 								}
 							}
 
 							// Check visibility.
-							if (!g_SlenderTeleportIgnoreVis[bossIndex] && IsPointVisibleToAPlayer(spawnPos, !shouldBeBehindObstruction, false))
+							if (canSpawn && !g_SlenderTeleportIgnoreVis[bossIndex] && IsPointVisibleToAPlayer(spawnPos, !shouldBeBehindObstruction, false))
 							{
-								area = NULL_AREA;
-								validAreaCount--;
-								int findValue = areaArray.FindValue(randomCell);
-								if (findValue != -1)
-								{
-									areaArray.Erase(findValue);
-								}
 								canSpawn = false;
 							}
 
 							AddVectors(spawnPos, g_SlenderEyePosOffset[bossIndex], spawnPos);
 
-							if (!g_SlenderTeleportIgnoreVis[bossIndex] && IsPointVisibleToAPlayer(spawnPos, !shouldBeBehindObstruction, false))
+							if (canSpawn && !g_SlenderTeleportIgnoreVis[bossIndex] && IsPointVisibleToAPlayer(spawnPos, !shouldBeBehindObstruction, false))
 							{
-								area = NULL_AREA;
-								validAreaCount--;
-								int findValue = areaArray.FindValue(randomCell);
-								if (findValue != -1)
-								{
-									areaArray.Erase(findValue);
-								}
 								canSpawn = false;
 							}
 
@@ -4459,13 +4429,6 @@ static Action Timer_SlenderTeleportThink(Handle timer, any bossIndex)
 
 									if (GetVectorSquareMagnitude(spawnPos, tempPos) <= SquareFloat(minDistBetweenBosses))
 									{
-										area = NULL_AREA;
-										validAreaCount--;
-										int findValue = areaArray.FindValue(randomCell);
-										if (findValue != -1)
-										{
-											areaArray.Erase(findValue);
-										}
 										canSpawn = false;
 										break;
 									}
@@ -4517,6 +4480,10 @@ static Action Timer_SlenderTeleportThink(Handle timer, any bossIndex)
 								break;
 							}
 						}
+
+						// This spot is no good: take it out of the list and try another one.
+						areaArray.Erase(randomCell);
+						validAreaCount = areaArray.Length;
 					}
 
 					if (validAreaCount <= 0)
