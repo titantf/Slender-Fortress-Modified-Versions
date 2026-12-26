@@ -5236,7 +5236,7 @@ void SetPageCount(int num)
 					for (int i = 0; i < clientsNum; i++)
 					{
 						int client = clients[i];
-						ClientShowMainMessage(client, "%d/%d\n%T", g_PageCount, g_PageMax, "SF2 Default Escape Message", i);
+						ClientShowMainMessage(client, "%d/%d\n%T", g_PageCount, g_PageMax, "SF2 Default Escape Message", client);
 					}
 				}
 			}

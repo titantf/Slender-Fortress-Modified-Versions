@@ -136,12 +136,12 @@ float GetStatueProfileModelChangeDistMax(const char[] profile, int difficulty)
 
 void GetStatueProfileMoveSounds(const char[] profile, SF2BossProfileSoundInfo params)
 {
-	g_ChaserBossProfileData.GetArray(profile, g_CachedProfileData, sizeof(g_CachedProfileData));
+	g_StatueBossProfileData.GetArray(profile, g_CachedProfileData, sizeof(g_CachedProfileData));
 	params = g_CachedProfileData.MoveSounds;
 }
 
 void GetStatueProfileSingleMoveSounds(const char[] profile, SF2BossProfileSoundInfo params)
 {
-	g_ChaserBossProfileData.GetArray(profile, g_CachedProfileData, sizeof(g_CachedProfileData));
+	g_StatueBossProfileData.GetArray(profile, g_CachedProfileData, sizeof(g_CachedProfileData));
 	params = g_CachedProfileData.SingleMoveSounds;
 }
