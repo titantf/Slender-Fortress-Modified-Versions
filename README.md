@@ -17,6 +17,8 @@ shows every change.
 - A boss pack vote started from the server console shows to players.
 - Bots do not count in the special round vote, or when everyone in the round asks for Nightmare.
 - `sm_sf2_force_escape` checks the player it is used on.
+- `sm_sf2_nopoints` changes the player it is used on. `!sltutorial` and its short names open the help menu, and the player
+  commands answer in the server console.
 - Chat lines carry `[SF2]` and go through the message hooks, so another plugin can restyle them. Lines
   about the round for one player (the camping warning, for example) have no tag and are written to the log.
 - From upstream after 7bc3ade0: `new CBaseNPC()` (286b3821), which the CBaseNPC 1.15 include expects.

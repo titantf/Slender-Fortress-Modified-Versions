@@ -452,11 +452,26 @@ static void OnDifficultyConVarChangedForward(ConVar cvar, const char[] oldValue,
 //	COMMANDS AND COMMAND HOOK FUNCTIONS
 //	==========================================================
 
+/** The menus, keys and settings are for players: the server console gets a line instead of a script error. */
+bool IsServerConsole(int client)
+{
+	if (client > 0)
+	{
+		return false;
+	}
+	ReplyToCommand(client, "[SF2] This command is for players in the game.");
+	return true;
+}
+
 static Action Command_Help(int client,int args)
 {
 	if (!g_Enabled)
 	{
 		return Plugin_Continue;
+	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
 	}
 
 	DisplayMenu(g_MenuHelp, client, 30);
@@ -469,6 +484,10 @@ static Action Command_Settings(int client,int args)
 	{
 		return Plugin_Continue;
 	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 
 	DisplayMenu(g_MenuSettings, client, 30);
 	return Plugin_Handled;
@@ -479,6 +498,10 @@ static Action Command_MenuSwitchHud(int client,int args)
 	if (!g_Enabled)
 	{
 		return Plugin_Continue;
+	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
 	}
 
 	char buffer[512];
@@ -501,6 +524,10 @@ static Action Command_MenuViewBob(int client,int args)
 	{
 		return Plugin_Continue;
 	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 	char buffer[512];
 	FormatEx(buffer, sizeof(buffer), "%T\n \n", "SF2 Settings View Bobbing Toggle Title", client);
 	Handle panel = CreatePanel();
@@ -518,6 +545,10 @@ static Action Command_Credits(int client,int args)
 	{
 		return Plugin_Continue;
 	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 
 	DisplayMenu(g_MenuCredits, client, MENU_TIME_FOREVER);
 	return Plugin_Handled;
@@ -529,6 +560,10 @@ static Action Command_BossList(int client,int args)
 	{
 		return Plugin_Continue;
 	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 
 	DisplayBossList(client);
 	return Plugin_Handled;
@@ -539,6 +574,10 @@ static Action Command_NoPoints(int client,int args)
 	if (!g_Enabled)
 	{
 		return Plugin_Continue;
+	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
 	}
 	if (!g_PlayerNoPoints[client])
 	{
@@ -560,6 +599,10 @@ static Action Command_ToggleFlashlight(int client,int args)
 	if (!g_Enabled)
 	{
 		return Plugin_Continue;
+	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
 	}
 
 	if (!IsClientInGame(client) || !IsPlayerAlive(client))
@@ -584,6 +627,10 @@ static Action Command_SprintOn(int client,int args)
 	{
 		return Plugin_Continue;
 	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 
 	if (IsPlayerAlive(client) && !g_PlayerEliminated[client])
 	{
@@ -599,6 +646,10 @@ static Action Command_SprintOff(int client,int args)
 	{
 		return Plugin_Continue;
 	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 
 	if (IsPlayerAlive(client) && !g_PlayerEliminated[client])
 	{
@@ -613,6 +664,10 @@ static Action Command_BlinkOn(int client, int args)
 	if (!g_Enabled)
 	{
 		return Plugin_Continue;
+	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
 	}
 
 	if (!IsRoundInWarmup() && !IsRoundInIntro() && !IsRoundEnding())
@@ -632,6 +687,10 @@ static Action Command_BlinkOff(int client, int args)
 	if (!g_Enabled)
 	{
 		return Plugin_Continue;
+	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
 	}
 
 	if (!IsRoundInWarmup() && !IsRoundInIntro() && !IsRoundEnding())
@@ -705,17 +764,22 @@ static Action Command_NoPointsAdmin(int client,int args)
 			continue;//Exclude the sourcetv bot
 		}
 
-		g_AdminNoPoints[client] = args > 1 ? mode : !g_AdminNoPoints[client];
-		if (g_AdminNoPoints[client])
+		g_AdminNoPoints[target] = args > 1 ? mode : !g_AdminNoPoints[target];
+		if (g_AdminNoPoints[target])
 		{
-			CPrintToChat(client, "%T", "SF2 AFK On", client);
+			CPrintToChat(target, "%T", "SF2 AFK On", target);
 		}
 		else
 		{
-			CPrintToChat(client, "%T", "SF2 AFK Off", client);
+			CPrintToChat(target, "%T", "SF2 AFK Off", target);
 		}
 
-		AFK_SetTime(client);
+		AFK_SetTime(target);
+	}
+
+	if (target_count > 1 || target_list[0] != client)
+	{
+		ReplyToCommand(client, "[SF2] Queue points changed for %d player(s).", target_count);
 	}
 
 	return Plugin_Handled;
@@ -727,6 +791,10 @@ static Action Command_MainMenu(int client,int args)
 	{
 		return Plugin_Continue;
 	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 	DisplayMenu(g_MenuMain, client, 30);
 	return Plugin_Handled;
 }
@@ -737,7 +805,11 @@ static Action Command_Tutorial(int client,int args)
 	{
 		return Plugin_Continue;
 	}
-	//Tutorial_HandleClient(client);
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
+	DisplayMenu(g_MenuHelp, client, 30); // there is no tutorial any more, the help menu has the same answers
 	return Plugin_Handled;
 }
 
@@ -746,6 +818,10 @@ static Action Command_Update(int client, int args)
 	if (!g_Enabled)
 	{
 		return Plugin_Continue;
+	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
 	}
 	DisplayMenu(g_MenuUpdate, client, 30);
 	return Plugin_Handled;
@@ -756,6 +832,10 @@ static Action Command_Next(int client,int args)
 	if (!g_Enabled)
 	{
 		return Plugin_Continue;
+	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
 	}
 
 	DisplayQueuePointsMenu(client);
@@ -768,6 +848,10 @@ static Action Command_Group(int client,int args)
 	{
 		return Plugin_Continue;
 	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 
 	DisplayGroupMainMenuToClient(client);
 	return Plugin_Handled;
@@ -778,6 +862,10 @@ static Action Command_GroupName(int client,int args)
 	if (!g_Enabled)
 	{
 		return Plugin_Continue;
+	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
 	}
 
 	if (args < 1)
@@ -831,6 +919,10 @@ static Action Command_GhostMode(int client,int args)
 	if (!g_Enabled)
 	{
 		return Plugin_Continue;
+	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
 	}
 
 	if (IsRoundEnding() || IsRoundInWarmup() || !g_PlayerEliminated[client] || !IsClientParticipating(client) || g_PlayerProxy[client] || IsClientInPvP(client) || IsClientInKart(client) || TF2_IsPlayerInCondition(client,TFCond_Taunting)|| TF2_IsPlayerInCondition(client,TFCond_Charging) || g_LastCommandTime[client] > GetEngineTime())
