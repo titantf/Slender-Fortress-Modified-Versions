@@ -18,6 +18,9 @@
 static ArrayList g_SpecialRoundCycleNames = null;
 static ArrayList g_DisabledSpecialRounds = null;
 
+// The boss of "MODified Bosses" when no pack has an admin boss.
+#define MOD_BOSS_DEFAULT "hypersnatcher_nerfed"
+
 static Handle g_SpecialRoundTimer = null;
 static int g_SpecialRoundCycleNum = 0;
 static float g_SpecialRoundCycleEndTime = -1.0;
@@ -357,12 +360,24 @@ static void SpecialRoundCycleFinish()
 	g_SpecialRoundTimer = CreateTimer(SR_STARTDELAY, Timer_SpecialRoundStart, _, TIMER_FLAG_NO_MAPCHANGE);
 }
 
+/** Whether somebody could still be let into the round. */
+static bool IsAnyoneWaitingToPlay()
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientParticipating(client) && g_PlayerEliminated[client] && !g_PlayerPlaying[client] && !g_AdminNoPoints[client])
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 static ArrayList SpecialEnabledList()
 {
 	if (g_IsSpecialRound)
 	{
 		ArrayList enabledRounds = new ArrayList();
-		char snatcher[64] = "hypersnatcher_nerfed";
 
 		int players;
 		for (int client = 1; client <= MaxClients; client++)
@@ -390,7 +405,7 @@ static ArrayList SpecialEnabledList()
 			}
 		}
 
-		if (GetActivePlayerCount() <= g_MaxPlayersConVar.IntValue * 2 && g_DifficultyConVar.IntValue < 3 && !SF_IsBoxingMap())
+		if (GetActivePlayerCount() <= g_MaxPlayersConVar.IntValue * 2 && g_DifficultyConVar.IntValue < 3 && !SF_IsBoxingMap() && IsAnyoneWaitingToPlay())
 		{
 			AddSpecialRoundToList(SPECIALROUND_DOUBLEMAXPLAYERS, enabledRounds);
 		}
@@ -410,7 +425,7 @@ static ArrayList SpecialEnabledList()
 		}
 		else
 		{
-			if (GetSelectableBossProfileList().Length > 0 && GetActivePlayerCount() <= g_MaxPlayersConVar.IntValue * 2)
+			if (GetSelectableBoxingBossProfileList().Length > 0 && GetActivePlayerCount() <= g_MaxPlayersConVar.IntValue * 2)
 			{
 				AddSpecialRoundToList(SPECIALROUND_2DOUBLE, enabledRounds);
 			}
@@ -471,11 +486,11 @@ static ArrayList SpecialEnabledList()
 		{
 			AddSpecialRoundToList(SPECIALROUND_SUPRISE, enabledRounds);
 		}
-		if (!SF_SpecialRound(SPECIALROUND_LASTRESORT) && GetRoundState() != SF2RoundState_Escape && !SF_IsBoxingMap() && g_PageMax > 1)
+		if (!SF_SpecialRound(SPECIALROUND_LASTRESORT) && g_RoundHasEscapeObjective && GetRoundState() != SF2RoundState_Escape && !SF_IsBoxingMap() && g_PageMax > 1)
 		{
 			AddSpecialRoundToList(SPECIALROUND_LASTRESORT, enabledRounds);
 		}
-		if (!SF_SpecialRound(SPECIALROUND_ESCAPETICKETS) && g_PageMax > 4 && GetRoundState() != SF2RoundState_Escape && !SF_IsBoxingMap())
+		if (!SF_SpecialRound(SPECIALROUND_ESCAPETICKETS) && g_RoundHasEscapeObjective && g_PageMax > 4 && GetRoundState() != SF2RoundState_Escape && !SF_IsBoxingMap())
 		{
 			AddSpecialRoundToList(SPECIALROUND_ESCAPETICKETS, enabledRounds);
 		}
@@ -524,7 +539,7 @@ static ArrayList SpecialEnabledList()
 			AddSpecialRoundToList(SPECIALROUND_TRIPLEBOSSES, enabledRounds);
 		}
 
-		if (!SF_SpecialRound(SPECIALROUND_MODBOSSES) && !SF_IsRaidMap() && !SF_IsBoxingMap() && !SF_BossesChaseEndlessly() && !SF_IsProxyMap() && !SF_SpecialRound(SPECIALROUND_VOTE) && (GetSelectableAdminBossProfileList().Length > 0 || IsProfileValid(snatcher)))
+		if (!SF_SpecialRound(SPECIALROUND_MODBOSSES) && !SF_IsRaidMap() && !SF_IsBoxingMap() && !SF_BossesChaseEndlessly() && !SF_IsProxyMap() && !SF_SpecialRound(SPECIALROUND_VOTE) && (GetSelectableAdminBossProfileList().Length > 0 || IsProfileValid(MOD_BOSS_DEFAULT)))
 		{
 			AddSpecialRoundToList(SPECIALROUND_MODBOSSES, enabledRounds);
 		}
@@ -779,7 +794,7 @@ void SpecialRoundStart()
 			}
 			char buffer[SF2_MAX_PROFILE_NAME_LENGTH];
 			ArrayList selectableBosses = GetSelectableBossProfileList().Clone();
-			ArrayList selectableBoxingBosses = GetSelectableBossProfileList().Clone();
+			ArrayList selectableBoxingBosses = GetSelectableBoxingBossProfileList().Clone();
 			if (!SF_IsBoxingMap())
 			{
 				if (selectableBosses.Length > 0)
@@ -835,9 +850,13 @@ void SpecialRoundStart()
 				NPCRemoveAll();
 			}
 			ArrayList selectableBosses = GetSelectableAdminBossProfileList().Clone();
+			strcopy(buffer, sizeof(buffer), MOD_BOSS_DEFAULT);
 			if (selectableBosses.Length > 0)
 			{
 				selectableBosses.GetString(GetRandomInt(0, selectableBosses.Length - 1), buffer, sizeof(buffer));
+			}
+			if (IsProfileValid(buffer))
+			{
 				AddProfile(buffer);
 				int randomDifficulty = GetRandomInt(1, 5);
 				if (!SF_SpecialRound(SPECIALROUND_DOUBLEROULETTE) && !SF_SpecialRound(SPECIALROUND_REVOLUTION))
@@ -1384,7 +1403,7 @@ static void SpecialCreateVote()
 	FormatEx(title,255,"%t%t","SF2 Prefix","SF2 Special Round Vote Menu Title");
 	NativeVotes_SetDetails(voteMenu,title);
 
-	ArrayList enabledRounds = SpecialEnabledList().Clone();
+	ArrayList enabledRounds = SpecialEnabledList();
 
 	int eraseVoteRound = enabledRounds.FindValue(SPECIALROUND_VOTE);
 	if (eraseVoteRound != -1)
@@ -1553,6 +1572,10 @@ static void SpecialCreateVote()
 			{
 				FormatEx(item, sizeof(item), "Wall Hax");
 			}
+			case SPECIALROUND_SINGLEPLAYER:
+			{
+				FormatEx(item, sizeof(item), "Single Player");
+			}
 		}
 		for (int iBit = 0; iBit < 30; iBit++)
 		{
@@ -1599,6 +1622,10 @@ static void SpecialCreateVote()
 /** Nobody voted, or nobody could: a random special round. */
 static void SpecialRoundPickRandom()
 {
+	if (!g_IsSpecialRound) // the round ended while the vote ran
+	{
+		return;
+	}
 	ArrayList enabledRounds = SpecialEnabledList();
 	g_SpecialRoundType = enabledRounds.Get(GetRandomInt(0, enabledRounds.Length-1));
 	g_SpecialRoundOverrideConVar.SetInt(g_SpecialRoundType);
@@ -1631,9 +1658,12 @@ static int Menu_SpecialVote(Handle menu, MenuAction action,int param1,int param2
 			CPrintToChatAll("{royalblue}%t {default}%t", "SF2 Prefix", "SF2 Special Round Vote Successful", specialRoundName);
 			FormatEx(display,120,"%t","SF2 Special Round Vote Successful", specialRoundName);
 
-			g_SpecialRoundType = StringToInt(specialRound);
-			g_SpecialRoundOverrideConVar.SetInt(g_SpecialRoundType);
-			SpecialRoundCycleFinish();
+			if (g_IsSpecialRound) // else the round ended while the vote ran
+			{
+				g_SpecialRoundType = StringToInt(specialRound);
+				g_SpecialRoundOverrideConVar.SetInt(g_SpecialRoundType);
+				SpecialRoundCycleFinish();
+			}
 
 			NativeVotes_DisplayPass(menu, display);
 		}
@@ -1648,6 +1678,7 @@ static int Menu_SpecialVote(Handle menu, MenuAction action,int param1,int param2
 void SpecialRound_RoundEnd()
 {
 	g_Started = false;
+	doublerouletteCount = 0;
 	SF_RemoveAllSpecialRound();
 }
 

@@ -1426,7 +1426,7 @@ Action Timer_ClientCheckCamp(Handle timer, any userid)
 		if (!SF_IsBoxingMap() && g_CampingEnabledConVar.BoolValue &&
 		IsRoundPlaying() &&
 			g_PlayerStaticAmount[client] <= g_CampingNoStrikeSanityConVar.FloatValue &&
-			(closestBoss == -1 || distFromClosestBoss >= g_CampingNoStrikeBossDistanceConVar.FloatValue) &&
+			(closestBoss == -1 || distFromClosestBoss >= SquareFloat(g_CampingNoStrikeBossDistanceConVar.FloatValue)) &&
 			distFromLastPosition <= SquareFloat(g_CampingMinDistanceConVar.FloatValue))
 		{
 			isCamping = true;

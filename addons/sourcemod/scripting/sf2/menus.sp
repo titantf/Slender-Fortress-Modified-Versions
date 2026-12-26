@@ -501,14 +501,12 @@ static int Menu_VoteDifficulty(Handle menu, MenuAction action,int param1,int par
 
 		bool rng = false;
 
-		if (IsSpecialRoundRunning() && (SF_SpecialRound(SPECIALROUND_INSANEDIFFICULTY) || SF_SpecialRound(SPECIALROUND_DOUBLEMAXPLAYERS) || SF_SpecialRound(SPECIALROUND_2DOUBLE) || SF_SpecialRound(SPECIALROUND_WALLHAX) || SF_SpecialRound(SPECIALROUND_ESCAPETICKETS)))
+		int roundDifficulty = SF_GetSpecialRoundDifficulty();
+		if (roundDifficulty != Difficulty_Normal)
 		{
-			g_DifficultyConVar.SetInt(Difficulty_Insane);
+			g_DifficultyConVar.SetInt(roundDifficulty);
 		}
-		else if (!SF_SpecialRound(SPECIALROUND_INSANEDIFFICULTY) && !SF_SpecialRound(SPECIALROUND_2DOOM) &&
-		!SF_SpecialRound(SPECIALROUND_2DOUBLE) && !SF_SpecialRound(SPECIALROUND_ESCAPETICKETS) && !SF_SpecialRound(SPECIALROUND_NOGRACE) &&
-		!SF_SpecialRound(SPECIALROUND_DOUBLEMAXPLAYERS) && !SF_SpecialRound(SPECIALROUND_WALLHAX) && !SF_SpecialRound(SPECIALROUND_MODBOSSES) &&
-		(GetRandomInt(1, 200) <= 2 || playersCalledForNightmare))
+		else if (GetRandomInt(1, 200) <= 2 || playersCalledForNightmare)
 		{
 			if (GetRandomInt(1, 20) <= 1)
 			{
@@ -519,10 +517,6 @@ static int Menu_VoteDifficulty(Handle menu, MenuAction action,int param1,int par
 			{
 				g_DifficultyConVar.SetInt(Difficulty_Nightmare);
 			}
-		}
-		else if (IsSpecialRoundRunning() && (SF_SpecialRound(SPECIALROUND_NOGRACE) || SF_SpecialRound(SPECIALROUND_2DOOM)))
-		{
-			g_DifficultyConVar.SetInt(Difficulty_Hard);
 		}
 		else if (info[0] != '\0')
 		{

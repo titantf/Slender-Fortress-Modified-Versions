@@ -35,6 +35,7 @@ static Handle g_ClientSpecialRoundTimer[MAXTF2PLAYERS];
 // Deathcam data.
 static int g_PlayerDeathCamBoss[MAXTF2PLAYERS] = { -1, ... };
 static bool g_PlayerDeathCam[MAXTF2PLAYERS] = { false, ... };
+static bool g_PlayerDeathCamFake[MAXTF2PLAYERS] = { false, ... }; // caught by a hallucination, which is gone before the camera ends
 static bool g_PlayerDeathCamShowOverlay[MAXTF2PLAYERS] = { false, ... };
 int g_PlayerDeathCamEnt[MAXTF2PLAYERS] = { INVALID_ENT_REFERENCE, ... };
 static int g_PlayerDeathCamEnt2[MAXTF2PLAYERS] = { INVALID_ENT_REFERENCE, ... };
@@ -2076,9 +2077,9 @@ void ClientDisableConstantGlow(int client)
 	if (glow != INVALID_ENT_REFERENCE)
 	{
 		RemoveEntity(glow);
-		g_PlayerGlowEntity[client] = INVALID_ENT_REFERENCE;
 	}
 
+	g_PlayerGlowEntity[client] = INVALID_ENT_REFERENCE; // also when the round took the glow away first
 	g_PlayerConstantGlowEnabled[client] = false;
 }
 
@@ -2254,6 +2255,7 @@ void ClientResetDeathCam(int client)
 
 	g_PlayerDeathCamBoss[client] = -1;
 	g_PlayerDeathCam[client] = false;
+	g_PlayerDeathCamFake[client] = false;
 	g_PlayerDeathCamShowOverlay[client] = false;
 	g_PlayerDeathCamTimer[client] = null;
 
@@ -2346,7 +2348,7 @@ void ClientStartDeathCam(int client,int bossIndex, const float vecLookPos[3], bo
 	soundInfo.EmitSound(true, client);
 
 	GetBossProfileGlobalDeathCamSounds(profile, soundInfo);
-	for (int i = 0; i < MaxClients; i++)
+	for (int i = 1; i <= MaxClients; i++)
 	{
 		if (!IsValidClient(i))
 		{
@@ -2388,6 +2390,7 @@ void ClientStartDeathCam(int client,int bossIndex, const float vecLookPos[3], bo
 
 	g_PlayerDeathCamBoss[client] = NPCGetUniqueID(bossIndex);
 	g_PlayerDeathCam[client] = true;
+	g_PlayerDeathCamFake[client] = (NPCGetFlags(bossIndex) & SFF_FAKE) != 0;
 	g_PlayerDeathCamShowOverlay[client] = false;
 
 	float eyePos[3], eyeAng[3], vecAng[3];
@@ -2582,6 +2585,11 @@ static Action Timer_ClientResetDeathCam1(Handle timer, any userid)
 		soundInfo.EmitSound(true, client);
 		g_PlayerDeathCamTimer[client] = CreateTimer(g_SlenderDeathCamTime[Npc.Index], Timer_ClientResetDeathCamEnd, userid, TIMER_FLAG_NO_MAPCHANGE);
 	}
+	else
+	{
+		// The boss is gone: end the camera now, or the player never leaves it.
+		g_PlayerDeathCamTimer[client] = CreateTimer(0.1, Timer_ClientResetDeathCamEnd, userid, TIMER_FLAG_NO_MAPCHANGE);
+	}
 
 	return Plugin_Stop;
 }
@@ -2667,29 +2675,26 @@ static Action Timer_ClientResetDeathCamEnd(Handle timer, any userid)
 	SetEntProp(client, Prop_Data, "m_takedamage", 2); // We do this because the point_viewcontrol entity changes our damage state.
 
 	SF2NPC_BaseNPC deathCamBoss = SF2NPC_BaseNPC(NPCGetFromUniqueID(g_PlayerDeathCamBoss[client]));
-	if (deathCamBoss != SF2_INVALID_NPC)
+	if (g_PlayerDeathCamFake[client])
+	{
+		SetEntityMoveType(client, MOVETYPE_WALK);
+		TeleportEntity(client, g_vecPlayerOriginalDeathcamPosition[client], NULL_VECTOR, view_as<float>({ 0.0, 0.0, 0.0 }));
+	}
+	else if (deathCamBoss != SF2_INVALID_NPC)
 	{
 		float value = deathCamBoss.GetAttributeValue(SF2Attribute_IgnitePlayerOnDeath);
 		if (value > 0.0)
 		{
 			TF2_IgnitePlayer(client, client);
 		}
-		if (!(deathCamBoss.Flags & SFF_FAKE))
+		int slenderEnt = deathCamBoss.EntIndex;
+		if (slenderEnt > MaxClients)
 		{
-			int slenderEnt = deathCamBoss.EntIndex;
-			if (slenderEnt > MaxClients)
-			{
-				SDKHooks_TakeDamage(client, slenderEnt, slenderEnt, 9001.0, 0x80 | DMG_PREVENT_PHYSICS_FORCE, _, view_as<float>({ 0.0, 0.0, 0.0 }));
-			}
-			SDKHooks_TakeDamage(client, 0, 0, 9001.0, 0x80 | DMG_PREVENT_PHYSICS_FORCE, _, view_as<float>({ 0.0, 0.0, 0.0 }));
-			ForcePlayerSuicide(client);//Sometimes SDKHooks_TakeDamage doesn't work (probably because of point_viewcontrol), the player is still alive and result in a endless round.
-			KillClient(client);
+			SDKHooks_TakeDamage(client, slenderEnt, slenderEnt, 9001.0, 0x80 | DMG_PREVENT_PHYSICS_FORCE, _, view_as<float>({ 0.0, 0.0, 0.0 }));
 		}
-		else
-		{
-			SetEntityMoveType(client, MOVETYPE_WALK);
-			TeleportEntity(client, g_vecPlayerOriginalDeathcamPosition[client], NULL_VECTOR, view_as<float>({ 0.0, 0.0, 0.0 }));
-		}
+		SDKHooks_TakeDamage(client, 0, 0, 9001.0, 0x80 | DMG_PREVENT_PHYSICS_FORCE, _, view_as<float>({ 0.0, 0.0, 0.0 }));
+		ForcePlayerSuicide(client);//Sometimes SDKHooks_TakeDamage doesn't work (probably because of point_viewcontrol), the player is still alive and result in a endless round.
+		KillClient(client);
 	}
 	else//The boss is invalid? But the player got a death cam?
 	{

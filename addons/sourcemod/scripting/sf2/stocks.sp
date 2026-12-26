@@ -1330,6 +1330,21 @@ bool SF_SpecialRound(int specialRound)
 	return false;
 }
 
+/** The difficulty that the running special rounds set, Normal when none sets one. */
+int SF_GetSpecialRoundDifficulty()
+{
+	if (SF_SpecialRound(SPECIALROUND_INSANEDIFFICULTY) || SF_SpecialRound(SPECIALROUND_DOUBLEMAXPLAYERS) || SF_SpecialRound(SPECIALROUND_2DOUBLE)
+		|| SF_SpecialRound(SPECIALROUND_WALLHAX) || SF_SpecialRound(SPECIALROUND_ESCAPETICKETS))
+	{
+		return Difficulty_Insane;
+	}
+	if (SF_SpecialRound(SPECIALROUND_NOGRACE) || SF_SpecialRound(SPECIALROUND_2DOOM))
+	{
+		return Difficulty_Hard;
+	}
+	return Difficulty_Normal;
+}
+
 void SF_AddSpecialRound(int specialRound)
 {
 	for (int array = 0;array < SPECIALROUND_MAXROUNDS; array++)

@@ -223,8 +223,31 @@ void PvP_OnClientDisconnect(int client)
 	}
 }
 
+/** Whether a projectile or a flame can belong to somebody in PvP. */
+static bool IsPvPRunning()
+{
+	if (IsRoundInWarmup())
+	{
+		return true;
+	}
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsValidClient(client) && IsClientInPvP(client))
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 void PvP_OnGameFrame()
 {
+	// Looks for about 20 kinds of entity, every tick.
+	if (!IsPvPRunning())
+	{
+		return;
+	}
+
 	// Process through PvP projectiles.
 	for (int i = 0; i < sizeof(g_PvPProjectileClasses); i++)
 	{

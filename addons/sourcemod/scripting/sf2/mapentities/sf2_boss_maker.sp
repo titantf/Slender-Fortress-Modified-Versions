@@ -488,7 +488,7 @@ static void InputSetMaxLiveChildren(int entity, int activator, int caller, int v
 static void InputSetSpawnDestination(int _entity, int activator, int caller, const char[] value)
 {
 	SF2BossMakerEntity entity = SF2BossMakerEntity(_entity);
-	entity.SetSpawnAnimation(value);
+	entity.SetSpawnDestinationName(value);
 	entity.SpawnDestination = INVALID_ENT_REFERENCE; // mark as dirty.
 }
 

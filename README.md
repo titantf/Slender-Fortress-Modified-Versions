@@ -26,6 +26,12 @@ shows every change.
   server no longer freezes for a moment.
 - A boss that looks for a hidden spot takes out the spots it cannot use, so it appears when one is free. Its idle time
   after a spawn is the one of the round's difficulty.
+- Special rounds: MODified Bosses brings the Hyper Snatcher when no pack has an admin boss. Hard and Insane rounds keep
+  their difficulty when nobody votes. Double Players needs somebody who waits, Escape Tickets and Last Resort need an exit,
+  and 2Double adds a boxing boss on a boxing map.
+- A player caught by a hallucination goes back alive, also when the fake boss is gone before the camera ends.
+- The camping distance to a boss works in units, traps are counted anew each round, and the PvP entity search runs only
+  while somebody is in PvP.
 - From upstream after 7bc3ade0: `new CBaseNPC()` (286b3821), which the CBaseNPC 1.15 include expects.
 - `include/morecolors.inc` is in the repository (More Colors 1.9.1 by Dr. McKay), because the chat change is in it.
 

@@ -5309,7 +5309,7 @@ static Action Timer_SlaughterRunSpawnBosses(Handle timer)
 	}
 	ent = -1;
 
-	for (int bossIndex = 0; bossIndex <= MAX_BOSSES; bossIndex++)
+	for (int bossIndex = 0; bossIndex < MAX_BOSSES; bossIndex++)
 	{
 		SF2NPC_BaseNPC Npc = SF2NPC_BaseNPC(bossIndex);
 		if (!Npc.IsValid())
@@ -6737,8 +6737,8 @@ static Action Timer_RoundStart(Handle timer)
 		{
 			if (clientsNum)
 			{
-				// Automatically set it to Normal.
-				g_DifficultyConVar.SetInt(Difficulty_Normal);
+				// Automatically set it to Normal, or to what the special round promises: the vote may end without votes.
+				g_DifficultyConVar.SetInt(SF_GetSpecialRoundDifficulty());
 
 				g_VoteTimer = CreateTimer(1.0, Timer_VoteDifficulty, arrayClients, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 				TriggerTimer(g_VoteTimer, true);
@@ -8212,6 +8212,7 @@ void InitializeNewGame()
 	}
 
 	InitializeMapEntities();
+	g_TrapEntityCount = 0; // the traps of the last round are gone with it
 
 	//Tutorial_EnableHooks();
 
