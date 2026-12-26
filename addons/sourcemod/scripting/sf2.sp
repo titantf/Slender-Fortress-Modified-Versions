@@ -3840,7 +3840,8 @@ public void OnClientDisconnect(int client)
 	{
 		if (g_PlayerPlaying[client] && !g_PlayerEliminated[client])
 		{
-			if (!IsRoundPlaying())
+			// Not after the round has ended: the next player would pay their queue points for the end phase.
+			if (!IsRoundPlaying() && !IsRoundEnding())
 			{
 				// Force the next player in queue to take my place, if any.
 				g_PlayerEliminated[client] = true;

@@ -274,7 +274,8 @@ Action Event_PlayerTeam(Handle event, const char[] name, bool dB)
 		int teamNum = GetEventInt(event, "team");
 		if (teamNum <= TFTeam_Spectator)
 		{
-			if (!IsRoundPlaying())
+			// Not after the round has ended: the next player would pay their queue points for the end phase.
+			if (!IsRoundPlaying() && !IsRoundEnding())
 			{
 				if (g_PlayerPlaying[client] && !g_PlayerEliminated[client])
 				{
