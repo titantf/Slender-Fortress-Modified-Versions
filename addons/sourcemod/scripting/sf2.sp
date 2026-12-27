@@ -4467,6 +4467,12 @@ void SetClientPlayState(int client, bool state, bool enablePlay=true)
 		g_PlayerPlaying[client] = false;
 
 		ChangeClientTeamNoSuicide(client, TFTeam_Blue);
+
+		// Whoever is left may have won, or nobody is left.
+		if (IsRoundPlaying())
+		{
+			CreateTimer(0.2, Timer_CheckRoundWinConditions, _, TIMER_FLAG_NO_MAPCHANGE);
+		}
 	}
 
 }
@@ -4654,8 +4660,9 @@ static int SortQueueList(int index1, int index2, Handle arrayHandle, Handle hndl
 {
 	ArrayList array = view_as<ArrayList>(arrayHandle);
 
-	bool disabled = g_PlayerNoPoints[array.Get(index1, 0)];
-	if (disabled != g_PlayerNoPoints[array.Get(index2, 0)])
+	// A group's row holds the index of the group, not of a player.
+	bool disabled = !array.Get(index1, 2) && g_PlayerNoPoints[array.Get(index1, 0)];
+	if (disabled != (!array.Get(index2, 2) && g_PlayerNoPoints[array.Get(index2, 0)]))
 	{
 		return disabled ? 1 : -1;
 	}
@@ -5253,7 +5260,8 @@ void SetPageCount(int num)
 			}
 		}
 
-		if (g_PageCount > 0 && g_RoundHasEscapeObjective && g_PageCount == g_PageMax)
+		// Not after the round has ended: with Escape Tickets the last page can win the round before it is counted.
+		if (g_PageCount > 0 && g_RoundHasEscapeObjective && g_PageCount == g_PageMax && !IsRoundEnding())
 		{
 			// Escape initialized!
 			SetRoundState(SF2RoundState_Escape);

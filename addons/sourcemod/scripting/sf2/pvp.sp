@@ -515,14 +515,15 @@ static void Hook_PvPProjectileBallOfFireTouchPost(int projectile, int otherEntit
 
 void PvP_OnPlayerSpawn(int client)
 {
+	// Also while waiting: the first round respawns everybody in that state, and its new triggers never see them leave.
+	PvP_SetPlayerPvPState(client, false, false, false);
+
+	g_PlayerIsLeavingPvP[client] = false;
+
 	if (IsRoundInWarmup() || GameRules_GetProp("m_bInWaitingForPlayers"))
 	{
 		return;
 	}
-
-	PvP_SetPlayerPvPState(client, false, false, false);
-
-	g_PlayerIsLeavingPvP[client] = false;
 
 	if (IsPlayerAlive(client) && IsClientParticipating(client))
 	{
