@@ -559,7 +559,9 @@ static int Menu_VoteDifficulty(Handle menu, MenuAction action,int param1,int par
 		int roundDifficulty = SF_GetSpecialRoundDifficulty();
 		if (roundDifficulty != Difficulty_Normal)
 		{
-			g_DifficultyConVar.SetInt(roundDifficulty);
+			// The special round sets the lowest difficulty: a harder one that won the vote stays.
+			int votedDifficulty = StringToInt(info);
+			g_DifficultyConVar.SetInt(votedDifficulty > roundDifficulty ? votedDifficulty : roundDifficulty);
 		}
 		else if (GetRandomInt(1, 200) <= 2 || playersCalledForNightmare)
 		{
