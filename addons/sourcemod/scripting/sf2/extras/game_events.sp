@@ -284,6 +284,12 @@ Action Event_PlayerTeam(Handle event, const char[] name, bool dB)
 				}
 			}
 
+			// Somebody of the round goes to spectator without a death: whoever is left may have won, or nobody is left.
+			if (IsRoundPlaying() && !g_PlayerEliminated[client])
+			{
+				CreateTimer(0.2, Timer_CheckRoundWinConditions, _, TIMER_FLAG_NO_MAPCHANGE);
+			}
+
 			// You're not playing anymore.
 			if (g_PlayerPlaying[client])
 			{
