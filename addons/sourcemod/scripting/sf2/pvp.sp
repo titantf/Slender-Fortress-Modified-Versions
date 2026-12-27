@@ -124,8 +124,8 @@ void PvP_Initialize()
 
 void PvP_SetupMenus()
 {
-	g_MenuSettingsPvP = CreateMenu(Menu_SettingsPvP);
-	SetMenuTitle(g_MenuSettingsPvP, "%t %t\n \n", "SF2 Prefix", "SF2 Settings PvP Menu Title");
+	g_MenuSettingsPvP = CreateMenu(Menu_SettingsPvP, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuSettingsPvP, "SF2 Settings PvP Menu Title");
 	AddMenuItem(g_MenuSettingsPvP, "0", "Toggle automatic spawning");
 	AddMenuItem(g_MenuSettingsPvP, "1", "Toggle spawn protection");
 	SetMenuExitBackButton(g_MenuSettingsPvP, true);

@@ -5243,7 +5243,7 @@ void SetPageCount(int num)
 					for (int i = 0; i < clientsNum; i++)
 					{
 						int client = clients[i];
-						ClientShowMainMessage(client, "%d/%d\n%T", g_PageCount, g_PageMax, "SF2 Default Escape Message", client);
+						ClientShowMainMessage(client, "%d/%d\n \n%T", g_PageCount, g_PageMax, "SF2 Default Escape Message", client);
 					}
 				}
 			}
@@ -6035,7 +6035,7 @@ Action Timer_CheckAlivePlayers(Handle timer)
 				if (g_RoundTime > 200)
 				{
 					SetRoundTime(200);
-					CPrintToChatAll("3 {red}RED{default} players are alive, 3 minutes and 20 seconds left on the timer...");
+					CPrintToChatAll("%d {red}RED{default} players are alive, 3 minutes and 20 seconds left on the timer...", clientsNum);
 					for (int i = 0; i < clientsNum; i++)
 					{
 						int client = clients[i];
@@ -6045,7 +6045,7 @@ Action Timer_CheckAlivePlayers(Handle timer)
 				}
 				else
 				{
-					CPrintToChatAll("3 {red}RED{default} players are alive...");
+					CPrintToChatAll("%d {red}RED{default} players are alive...", clientsNum);
 					for (int i = 0; i < clientsNum; i++)
 					{
 						int client = clients[i];

@@ -884,7 +884,7 @@ void SpecialRoundStart()
 							{
 								EmitSoundToAll(g_SoundNightmareMode[i]);
 							}
-							FormatEx(sNightmareDisplay, sizeof(sNightmareDisplay), "%t mode!", "SF2 Nightmare Difficulty");
+							FormatEx(sNightmareDisplay, sizeof(sNightmareDisplay), "%T mode!", "SF2 Nightmare Difficulty", LANG_SERVER);
 							SpecialRoundGameText(sNightmareDisplay, "leaderboard_streak");
 							g_DifficultyConVar.SetInt(Difficulty_Nightmare);
 							CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {valve}%t!", "SF2 Prefix", "SF2 Nightmare Difficulty");
@@ -895,7 +895,7 @@ void SpecialRoundStart()
 							{
 								EmitSoundToAll(g_SoundNightmareMode[i]);
 							}
-							FormatEx(sNightmareDisplay, sizeof(sNightmareDisplay), "%t mode!", "SF2 Apollyon Difficulty");
+							FormatEx(sNightmareDisplay, sizeof(sNightmareDisplay), "%T mode!", "SF2 Apollyon Difficulty", LANG_SERVER);
 							SpecialRoundGameText(sNightmareDisplay, "leaderboard_streak");
 							g_DifficultyConVar.SetInt(Difficulty_Apollyon);
 							CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {darkgray}%t!", "SF2 Prefix", "SF2 Apollyon Difficulty");
@@ -973,7 +973,7 @@ void SpecialRoundStart()
 								{
 									EmitSoundToAll(g_SoundNightmareMode[i]);
 								}
-								FormatEx(sNightmareDisplay, sizeof(sNightmareDisplay), "%t mode!", "SF2 Nightmare Difficulty");
+								FormatEx(sNightmareDisplay, sizeof(sNightmareDisplay), "%T mode!", "SF2 Nightmare Difficulty", LANG_SERVER);
 								SpecialRoundGameText(sNightmareDisplay, "leaderboard_streak");
 								g_DifficultyConVar.SetInt(Difficulty_Nightmare);
 								CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {valve}%t!", "SF2 Prefix", "SF2 Nightmare Difficulty");
@@ -984,7 +984,7 @@ void SpecialRoundStart()
 								{
 									EmitSoundToAll(g_SoundNightmareMode[i]);
 								}
-								FormatEx(sNightmareDisplay, sizeof(sNightmareDisplay), "%t mode!", "SF2 Apollyon Difficulty");
+								FormatEx(sNightmareDisplay, sizeof(sNightmareDisplay), "%T mode!", "SF2 Apollyon Difficulty", LANG_SERVER);
 								SpecialRoundGameText(sNightmareDisplay, "leaderboard_streak");
 								g_DifficultyConVar.SetInt(Difficulty_Apollyon);
 								CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {darkgray}%t!", "SF2 Prefix", "SF2 Apollyon Difficulty");
@@ -1397,11 +1397,11 @@ Action Timer_DisplaySpecialRound(Handle timer)
 
 static void SpecialCreateVote()
 {
-	Handle voteMenu = NativeVotes_Create(Menu_SpecialVote, NativeVotesType_Custom_Mult);
+	Handle voteMenu = NativeVotes_Create(Menu_SpecialVote, NativeVotesType_Custom_Mult, NATIVEVOTES_ACTIONS_DEFAULT|MenuAction_Display);
 	NativeVotes_SetInitiator(voteMenu, NATIVEVOTES_SERVER_INDEX);
 
 	char title[255];
-	FormatEx(title,255,"%t %t","SF2 Prefix","SF2 Special Round Vote Menu Title");
+	FormatEx(title,255,"%T %T","SF2 Prefix",LANG_SERVER,"SF2 Special Round Vote Menu Title",LANG_SERVER); // each player gets their own in MenuAction_Display
 	NativeVotes_SetDetails(voteMenu,title);
 
 	ArrayList enabledRounds = SpecialEnabledList();
@@ -1638,6 +1638,12 @@ static int Menu_SpecialVote(Handle menu, MenuAction action,int param1,int param2
 {
 	switch (action)
 	{
+		case MenuAction_Display:
+		{
+			char title[255];
+			FormatEx(title, sizeof(title), "%T %T", "SF2 Prefix", param1, "SF2 Special Round Vote Menu Title", param1);
+			return view_as<int>(NativeVotes_RedrawVoteTitle(title));
+		}
 		case MenuAction_VoteCancel:
 		{
 			if (param1 == VoteCancel_NoVotes)
@@ -1653,11 +1659,10 @@ static int Menu_SpecialVote(Handle menu, MenuAction action,int param1,int param2
 		}
 		case MenuAction_VoteEnd:
 		{
-			char specialRound[64], specialRoundName[64], display[120];
+			char specialRound[64], specialRoundName[64];
 			NativeVotes_GetItem(menu, param1, specialRound, sizeof(specialRound), specialRoundName, sizeof(specialRoundName));
 
 			CPrintToChatAll("{royalblue}%t {default}%t", "SF2 Prefix", "SF2 Special Round Vote Successful", specialRoundName);
-			FormatEx(display,120,"%t","SF2 Special Round Vote Successful", specialRoundName);
 
 			if (g_IsSpecialRound) // else the round ended while the vote ran
 			{
@@ -1666,7 +1671,7 @@ static int Menu_SpecialVote(Handle menu, MenuAction action,int param1,int param2
 				SpecialRoundCycleFinish();
 			}
 
-			NativeVotes_DisplayPass(menu, display);
+			NativeVotes_DisplayPassCustom(menu, "%t", "SF2 Special Round Vote Successful", specialRoundName);
 		}
 		case MenuAction_End:
 		{

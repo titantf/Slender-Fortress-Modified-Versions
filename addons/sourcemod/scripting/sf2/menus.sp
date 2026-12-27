@@ -29,132 +29,170 @@ Handle g_MenuUpdate;
 #include "sf2/playergroups/menus.sp"
 #include "sf2/pvp/menus.sp"
 
+/**
+ * The menus below are made once and shown to every player, so their texts are the names of phrases: a title is
+ * "phrase" or "title phrase|description phrase", an item is a phrase, with its chat command in the item's info.
+ * TranslateSharedMenu puts in the player's own language when the menu is drawn.
+ */
+#define SHARED_MENU_ACTIONS MENU_ACTIONS_DEFAULT|MenuAction_Display|MenuAction_DisplayItem
+
+int TranslateSharedMenu(Handle menu, MenuAction action, int client, int param2)
+{
+	char buffer[512];
+	if (action == MenuAction_Display)
+	{
+		char title[256], phrases[2][128];
+		GetMenuTitle(menu, title, sizeof(title));
+		int count = ExplodeString(title, "|", phrases, sizeof(phrases), sizeof(phrases[]));
+		FormatEx(buffer, sizeof(buffer), "%T %T\n \n", "SF2 Prefix", client, phrases[0], client);
+		if (count > 1)
+		{
+			Format(buffer, sizeof(buffer), "%s%T\n \n", buffer, phrases[1], client);
+		}
+		SetPanelTitle(view_as<Handle>(param2), buffer);
+		return 0;
+	}
+	if (action == MenuAction_DisplayItem)
+	{
+		char info[64], phrase[128];
+		GetMenuItem(menu, param2, info, sizeof(info), _, phrase, sizeof(phrase));
+		if (StrContains(phrase, "SF2 ") != 0) // a text without a phrase, such as "Back"
+		{
+			return 0;
+		}
+		FormatEx(buffer, sizeof(buffer), "%T", phrase, client);
+		if (StrContains(info, "(!") == 0)
+		{
+			Format(buffer, sizeof(buffer), "%s %s", buffer, info);
+		}
+		return RedrawMenuItem(buffer);
+	}
+	return 0;
+}
+
+/** The phrase with the name of a difficulty. The vote's random choice has no number, which is 0 here. */
+static void GetDifficultyPhrase(int difficulty, char[] phrase, int length)
+{
+	switch (difficulty)
+	{
+		case Difficulty_Normal:
+		{
+			strcopy(phrase, length, "SF2 Normal Difficulty");
+		}
+		case Difficulty_Hard:
+		{
+			strcopy(phrase, length, "SF2 Hard Difficulty");
+		}
+		case Difficulty_Insane:
+		{
+			strcopy(phrase, length, "SF2 Insane Difficulty");
+		}
+		case Difficulty_Nightmare:
+		{
+			strcopy(phrase, length, "SF2 Nightmare Difficulty");
+		}
+		case Difficulty_Apollyon:
+		{
+			strcopy(phrase, length, "SF2 Apollyon Difficulty");
+		}
+		default:
+		{
+			strcopy(phrase, length, "SF2 Random Difficulty");
+		}
+	}
+}
+
 void SetupMenus()
 {
 	char buffer[512];
 
 	// Create menus.
-	g_MenuMain = CreateMenu(Menu_Main);
-	SetMenuTitle(g_MenuMain, "%t %t\n \n", "SF2 Prefix", "SF2 Main Menu Title");
-	FormatEx(buffer, sizeof(buffer), "%t (!slhelp)", "SF2 Help Menu Title");
-	AddMenuItem(g_MenuMain, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t (!slnext)", "SF2 Queue Menu Title");
-	AddMenuItem(g_MenuMain, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t (!slgroup)", "SF2 Group Main Menu Title");
-	AddMenuItem(g_MenuMain, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t (!slghost)", "SF2 Ghost Mode Menu Title");
-	AddMenuItem(g_MenuMain, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t (!slpack)", "SF2 Boss Pack Menu Title");
-	AddMenuItem(g_MenuMain, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t (!slnextpack)", "SF2 Boss Next Pack Menu Title");
-	AddMenuItem(g_MenuMain, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t (!slsettings)", "SF2 Settings Menu Title");
-	AddMenuItem(g_MenuMain, "0", buffer);
-	strcopy(buffer, sizeof(buffer), "Credits (!slcredits)");
-	AddMenuItem(g_MenuMain, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t (!slbosslist)", "SF2 Boss View On List Title");
-	AddMenuItem(g_MenuMain, "0", buffer);
+	g_MenuMain = CreateMenu(Menu_Main, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuMain, "SF2 Main Menu Title");
+	AddMenuItem(g_MenuMain, "(!slhelp)", "SF2 Help Menu Title");
+	AddMenuItem(g_MenuMain, "(!slnext)", "SF2 Queue Menu Title");
+	AddMenuItem(g_MenuMain, "(!slgroup)", "SF2 Group Main Menu Title");
+	AddMenuItem(g_MenuMain, "(!slghost)", "SF2 Ghost Mode Menu Title");
+	AddMenuItem(g_MenuMain, "(!slpack)", "SF2 Boss Pack Menu Title");
+	AddMenuItem(g_MenuMain, "(!slnextpack)", "SF2 Boss Next Pack Menu Title");
+	AddMenuItem(g_MenuMain, "(!slsettings)", "SF2 Settings Menu Title");
+	AddMenuItem(g_MenuMain, "0", "Credits (!slcredits)");
+	AddMenuItem(g_MenuMain, "(!slbosslist)", "SF2 Boss View On List Title");
 
-	g_MenuVoteDifficulty = CreateMenu(Menu_VoteDifficulty);
-	SetMenuTitle(g_MenuVoteDifficulty, "%t %t\n \n", "SF2 Prefix", "SF2 Difficulty Vote Menu Title");
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Normal Difficulty");
+	g_MenuVoteDifficulty = CreateMenu(Menu_VoteDifficulty, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuVoteDifficulty, "SF2 Difficulty Vote Menu Title");
+	FormatEx(buffer, sizeof(buffer), "%T", "SF2 Normal Difficulty", LANG_SERVER);
 	AddMenuItem(g_MenuVoteDifficulty, "1", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Hard Difficulty");
+	FormatEx(buffer, sizeof(buffer), "%T", "SF2 Hard Difficulty", LANG_SERVER);
 	AddMenuItem(g_MenuVoteDifficulty, "2", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Insane Difficulty");
+	FormatEx(buffer, sizeof(buffer), "%T", "SF2 Insane Difficulty", LANG_SERVER);
 	AddMenuItem(g_MenuVoteDifficulty, "3", buffer);
 
-	g_MenuHelp = CreateMenu(Menu_Help);
-	SetMenuTitle(g_MenuHelp, "%t %t\n \n", "SF2 Prefix", "SF2 Help Menu Title");
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Objective Menu Title");
-	AddMenuItem(g_MenuHelp, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Commands Menu Title");
-	AddMenuItem(g_MenuHelp, "1", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Class Info Menu Title");
-	AddMenuItem(g_MenuHelp, "2", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Ghost Mode Menu Title");
-	AddMenuItem(g_MenuHelp, "3", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Sprinting And Stamina Menu Title");
-	AddMenuItem(g_MenuHelp, "4", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Controls Menu Title");
-	AddMenuItem(g_MenuHelp, "5", buffer);
+	g_MenuHelp = CreateMenu(Menu_Help, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuHelp, "SF2 Help Menu Title");
+	AddMenuItem(g_MenuHelp, "0", "SF2 Help Objective Menu Title");
+	AddMenuItem(g_MenuHelp, "1", "SF2 Help Commands Menu Title");
+	AddMenuItem(g_MenuHelp, "2", "SF2 Help Class Info Menu Title");
+	AddMenuItem(g_MenuHelp, "3", "SF2 Help Ghost Mode Menu Title");
+	AddMenuItem(g_MenuHelp, "4", "SF2 Help Sprinting And Stamina Menu Title");
+	AddMenuItem(g_MenuHelp, "5", "SF2 Help Controls Menu Title");
 	SetMenuExitBackButton(g_MenuHelp, true);
 
-	g_MenuHelpObjective = CreateMenu(Menu_HelpObjective);
-	SetMenuTitle(g_MenuHelpObjective, "%t %t\n \n%t\n \n", "SF2 Prefix", "SF2 Help Objective Menu Title", "SF2 Help Objective Description");
+	g_MenuHelpObjective = CreateMenu(Menu_HelpObjective, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuHelpObjective, "SF2 Help Objective Menu Title|SF2 Help Objective Description");
 	AddMenuItem(g_MenuHelpObjective, "0", "Next");
 	AddMenuItem(g_MenuHelpObjective, "1", "Back");
 
-	g_MenuHelpObjective2 = CreateMenu(Menu_HelpObjective2);
-	SetMenuTitle(g_MenuHelpObjective2, "%t %t\n \n%t\n \n", "SF2 Prefix", "SF2 Help Objective Menu Title", "SF2 Help Objective Description 2");
+	g_MenuHelpObjective2 = CreateMenu(Menu_HelpObjective2, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuHelpObjective2, "SF2 Help Objective Menu Title|SF2 Help Objective Description 2");
 	AddMenuItem(g_MenuHelpObjective2, "0", "Back");
 
-	g_MenuHelpCommands = CreateMenu(Menu_BackButtonOnly);
-	SetMenuTitle(g_MenuHelpCommands, "%t %t\n \n%t\n \n", "SF2 Prefix", "SF2 Help Commands Menu Title", "SF2 Help Commands Description");
+	g_MenuHelpCommands = CreateMenu(Menu_BackButtonOnly, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuHelpCommands, "SF2 Help Commands Menu Title|SF2 Help Commands Description");
 	AddMenuItem(g_MenuHelpCommands, "0", "Back");
 
-	g_MenuHelpGhostMode = CreateMenu(Menu_BackButtonOnly);
-	SetMenuTitle(g_MenuHelpGhostMode, "%t %t\n \n%t\n \n", "SF2 Prefix", "SF2 Help Ghost Mode Menu Title", "SF2 Help Ghost Mode Description");
+	g_MenuHelpGhostMode = CreateMenu(Menu_BackButtonOnly, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuHelpGhostMode, "SF2 Help Ghost Mode Menu Title|SF2 Help Ghost Mode Description");
 	AddMenuItem(g_MenuHelpGhostMode, "0", "Back");
 
-	g_MenuHelpSprinting = CreateMenu(Menu_BackButtonOnly);
-	SetMenuTitle(g_MenuHelpSprinting, "%t %t\n \n%t\n \n", "SF2 Prefix", "SF2 Help Sprinting And Stamina Menu Title", "SF2 Help Sprinting And Stamina Description");
+	g_MenuHelpSprinting = CreateMenu(Menu_BackButtonOnly, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuHelpSprinting, "SF2 Help Sprinting And Stamina Menu Title|SF2 Help Sprinting And Stamina Description");
 	AddMenuItem(g_MenuHelpSprinting, "0", "Back");
 
-	g_MenuHelpControls = CreateMenu(Menu_BackButtonOnly);
-	SetMenuTitle(g_MenuHelpControls, "%t %t\n \n%t\n \n", "SF2 Prefix", "SF2 Help Controls Menu Title", "SF2 Help Controls Description");
+	g_MenuHelpControls = CreateMenu(Menu_BackButtonOnly, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuHelpControls, "SF2 Help Controls Menu Title|SF2 Help Controls Description");
 	AddMenuItem(g_MenuHelpControls, "0", "Back");
 
-	g_MenuHelpClasinfo = CreateMenu(Menu_ClassInfo);
-	SetMenuTitle(g_MenuHelpClasinfo, "%t %t\n \n%t\n \n", "SF2 Prefix", "SF2 Help Class Info Menu Title", "SF2 Help Class Info Description");
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Scout Class Info Menu Title");
-	AddMenuItem(g_MenuHelpClasinfo, "Scout", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Sniper Class Info Menu Title");
-	AddMenuItem(g_MenuHelpClasinfo, "Sniper", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Soldier Class Info Menu Title");
-	AddMenuItem(g_MenuHelpClasinfo, "Soldier", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Demoman Class Info Menu Title");
-	AddMenuItem(g_MenuHelpClasinfo, "Demoman", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Heavy Class Info Menu Title");
-	AddMenuItem(g_MenuHelpClasinfo, "Heavy", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Medic Class Info Menu Title");
-	AddMenuItem(g_MenuHelpClasinfo, "Medic", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Pyro Class Info Menu Title");
-	AddMenuItem(g_MenuHelpClasinfo, "Pyro", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Spy Class Info Menu Title");
-	AddMenuItem(g_MenuHelpClasinfo, "Spy", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Help Engineer Class Info Menu Title");
-	AddMenuItem(g_MenuHelpClasinfo, "Engineer", buffer);
+	g_MenuHelpClasinfo = CreateMenu(Menu_ClassInfo, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuHelpClasinfo, "SF2 Help Class Info Menu Title|SF2 Help Class Info Description");
+	AddMenuItem(g_MenuHelpClasinfo, "Scout", "SF2 Help Scout Class Info Menu Title");
+	AddMenuItem(g_MenuHelpClasinfo, "Sniper", "SF2 Help Sniper Class Info Menu Title");
+	AddMenuItem(g_MenuHelpClasinfo, "Soldier", "SF2 Help Soldier Class Info Menu Title");
+	AddMenuItem(g_MenuHelpClasinfo, "Demoman", "SF2 Help Demoman Class Info Menu Title");
+	AddMenuItem(g_MenuHelpClasinfo, "Heavy", "SF2 Help Heavy Class Info Menu Title");
+	AddMenuItem(g_MenuHelpClasinfo, "Medic", "SF2 Help Medic Class Info Menu Title");
+	AddMenuItem(g_MenuHelpClasinfo, "Pyro", "SF2 Help Pyro Class Info Menu Title");
+	AddMenuItem(g_MenuHelpClasinfo, "Spy", "SF2 Help Spy Class Info Menu Title");
+	AddMenuItem(g_MenuHelpClasinfo, "Engineer", "SF2 Help Engineer Class Info Menu Title");
 	SetMenuExitBackButton(g_MenuHelpClasinfo, true);
 
-	g_MenuSettings = CreateMenu(Menu_Settings);
-	SetMenuTitle(g_MenuSettings, "%t %t\n \n", "SF2 Prefix", "SF2 Settings Menu Title");
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Settings PvP Menu Title");
-	AddMenuItem(g_MenuSettings, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Settings Hints Menu Title");
-	AddMenuItem(g_MenuSettings, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Settings Mute Mode Menu Title");
-	AddMenuItem(g_MenuSettings, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Settings Film Grain Menu Title");
-	AddMenuItem(g_MenuSettings, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "Toggle camera view bobbing");
-	AddMenuItem(g_MenuSettings, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Settings Hud Version Title");
-	AddMenuItem(g_MenuSettings, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Settings Proxy Menu Title");
-	AddMenuItem(g_MenuSettings, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Settings Flashlight Temperature Title");
-	AddMenuItem(g_MenuSettings, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Settings Ghost Mode Teleport Title");
-	AddMenuItem(g_MenuSettings, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Settings Ghost Mode Toggle State Title");
-	AddMenuItem(g_MenuSettings, "0", buffer);
-	FormatEx(buffer, sizeof(buffer), "%t", "SF2 Settings Proxy Ask Menu Title");
-	AddMenuItem(g_MenuSettings, "0", buffer);
+	g_MenuSettings = CreateMenu(Menu_Settings, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuSettings, "SF2 Settings Menu Title");
+	AddMenuItem(g_MenuSettings, "0", "SF2 Settings PvP Menu Title");
+	AddMenuItem(g_MenuSettings, "0", "SF2 Settings Hints Menu Title");
+	AddMenuItem(g_MenuSettings, "0", "SF2 Settings Mute Mode Menu Title");
+	AddMenuItem(g_MenuSettings, "0", "SF2 Settings Film Grain Menu Title");
+	AddMenuItem(g_MenuSettings, "0", "SF2 Settings View Bobbing Toggle Title");
+	AddMenuItem(g_MenuSettings, "0", "SF2 Settings Hud Version Title");
+	AddMenuItem(g_MenuSettings, "0", "SF2 Settings Proxy Menu Title");
+	AddMenuItem(g_MenuSettings, "0", "SF2 Settings Flashlight Temperature Title");
+	AddMenuItem(g_MenuSettings, "0", "SF2 Settings Ghost Mode Teleport Title");
+	AddMenuItem(g_MenuSettings, "0", "SF2 Settings Ghost Mode Toggle State Title");
+	AddMenuItem(g_MenuSettings, "0", "SF2 Settings Proxy Ask Menu Title");
 	SetMenuExitBackButton(g_MenuSettings, true);
 
-	g_MenuSettingsFlashlightTemp1 = CreateMenu(Menu_Settings_Flashlighttemp1);
-	SetMenuTitle(g_MenuSettingsFlashlightTemp1, "%t %t\n \n", "SF2 Prefix", "SF2 Settings Flashlight Temperature Title");
+	g_MenuSettingsFlashlightTemp1 = CreateMenu(Menu_Settings_Flashlighttemp1, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuSettingsFlashlightTemp1, "SF2 Settings Flashlight Temperature Title");
 	AddMenuItem(g_MenuSettingsFlashlightTemp1, "0", "1000 Kelvin");
 	AddMenuItem(g_MenuSettingsFlashlightTemp1, "1", "2000 Kelvin");
 	AddMenuItem(g_MenuSettingsFlashlightTemp1, "2", "3000 Kelvin");
@@ -169,13 +207,13 @@ void SetupMenus()
 
 	g_MenuCredits = CreateMenu(Menu_Credits);
 
-	FormatEx(buffer, sizeof(buffer), "Credits\n");
+	FormatEx(buffer, sizeof(buffer), "%t Credits\n \n", "SF2 Prefix");
 	StrCat(buffer, sizeof(buffer), "Coders: KitRifty, Kenzzer, Mentrillum, The Gaben\n");
 	StrCat(buffer, sizeof(buffer), "Mark J. Hadley - The creator of the Slender game\n");
 	StrCat(buffer, sizeof(buffer), "Mark Steen - Composing the intro music\n");
 	StrCat(buffer, sizeof(buffer), "Toby Fox - Composing The World Revolving\n");
 	StrCat(buffer, sizeof(buffer), "Mammoth Mogul - For being a GREAT test subject\n");
-	StrCat(buffer, sizeof(buffer), "Egosins - For offering to host this publicly\n");
+	StrCat(buffer, sizeof(buffer), "Egosins - For offering to host this publicly\n \n");
 
 	SetMenuTitle(g_MenuCredits, buffer);
 	AddMenuItem(g_MenuCredits, "0", "Next");
@@ -183,14 +221,14 @@ void SetupMenus()
 
 	g_MenuCredits1 = CreateMenu(Menu_Credits1);
 
-	FormatEx(buffer, sizeof(buffer), "Credits\n");
+	FormatEx(buffer, sizeof(buffer), "%t Credits\n \n", "SF2 Prefix");
 	StrCat(buffer, sizeof(buffer), "Glubbable - For working on a ton of maps\n");
 	StrCat(buffer, sizeof(buffer), "Somberguy - Suggestions and support\n");
 	StrCat(buffer, sizeof(buffer), "Omi-Box - Materials, maps, current Slender Man model, and more\n");
 	StrCat(buffer, sizeof(buffer), "Narry Gewman - Imported first Slender Man model\n");
 	StrCat(buffer, sizeof(buffer), "Simply Delicious - For the awesome camera overlay\n");
 	StrCat(buffer, sizeof(buffer), "Jason278 - Page models\n");
-	StrCat(buffer, sizeof(buffer), "Dj-Rec0il - Running In the 90s Remix composer\n");
+	StrCat(buffer, sizeof(buffer), "Dj-Rec0il - Running In the 90s Remix composer\n \n");
 
 	SetMenuTitle(g_MenuCredits1, buffer);
 	AddMenuItem(g_MenuCredits1, "0", "Next");
@@ -243,7 +281,7 @@ void SetupMenus()
 	StrCat(buffer, sizeof(buffer), "KanP\n");
 	StrCat(buffer, sizeof(buffer), "SAXY GIBUS MAN\n");
 	StrCat(buffer, sizeof(buffer), "Fire\n");
-	StrCat(buffer, sizeof(buffer), "[NxN]Nameless\n");
+	StrCat(buffer, sizeof(buffer), "[NxN]Nameless\n \n");
 
 	SetMenuTitle(g_MenuCredits4, buffer);
 	AddMenuItem(g_MenuCredits4, "0", "Next");
@@ -281,6 +319,7 @@ void SetupMenus()
 	PvP_SetupMenus();
 }
 
+/** The names of the difficulties are in the server's language here, for the vote's count; Menu_VoteDifficulty draws them in the player's. */
 void RandomizeVoteMenu()
 {
 	char buffer[512];
@@ -290,8 +329,8 @@ void RandomizeVoteMenu()
 		delete g_MenuVoteDifficulty;
 	}
 
-	g_MenuVoteDifficulty = CreateMenu(Menu_VoteDifficulty);
-	SetMenuTitle(g_MenuVoteDifficulty, "%t %t\n \n", "SF2 Prefix", "SF2 Difficulty Vote Menu Title");
+	g_MenuVoteDifficulty = CreateMenu(Menu_VoteDifficulty, SHARED_MENU_ACTIONS);
+	SetMenuTitle(g_MenuVoteDifficulty, "SF2 Difficulty Vote Menu Title");
 
 	g_DifficultyVoteOptionsConVar.GetString(buffer, sizeof(buffer));
 
@@ -308,17 +347,17 @@ void RandomizeVoteMenu()
 		{
 			if (normal)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Normal Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Normal Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "1", buffer);
 			}
 			if (hard)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Hard Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Hard Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "2", buffer);
 			}
 			if (insane)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Insane Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Insane Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "3", buffer);
 			}
 		}
@@ -326,17 +365,17 @@ void RandomizeVoteMenu()
 		{
 			if (hard)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Hard Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Hard Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "2", buffer);
 			}
 			if (normal)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Normal Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Normal Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "1", buffer);
 			}
 			if (insane)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Insane Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Insane Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "3", buffer);
 			}
 		}
@@ -344,17 +383,17 @@ void RandomizeVoteMenu()
 		{
 			if (hard)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Hard Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Hard Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "2", buffer);
 			}
 			if (insane)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Insane Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Insane Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "3", buffer);
 			}
 			if (normal)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Normal Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Normal Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "1", buffer);
 			}
 		}
@@ -362,17 +401,17 @@ void RandomizeVoteMenu()
 		{
 			if (normal)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Normal Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Normal Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "1", buffer);
 			}
 			if (insane)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Insane Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Insane Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "3", buffer);
 			}
 			if (hard)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Hard Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Hard Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "2", buffer);
 			}
 		}
@@ -380,17 +419,17 @@ void RandomizeVoteMenu()
 		{
 			if (insane)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Insane Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Insane Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "3", buffer);
 			}
 			if (normal)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Normal Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Normal Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "1", buffer);
 			}
 			if (hard)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Hard Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Hard Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "2", buffer);
 			}
 		}
@@ -398,41 +437,45 @@ void RandomizeVoteMenu()
 		{
 			if (insane)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Insane Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Insane Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "3", buffer);
 			}
 			if (hard)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Hard Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Hard Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "2", buffer);
 			}
 			if (normal)
 			{
-				FormatEx(buffer, sizeof(buffer), "%t", "SF2 Normal Difficulty");
+				FormatEx(buffer, sizeof(buffer), "%T", "SF2 Normal Difficulty", LANG_SERVER);
 				AddMenuItem(g_MenuVoteDifficulty, "1", buffer);
 			}
 		}
 	}
 	if (nightmare)
 	{
-		FormatEx(buffer, sizeof(buffer), "%t", "SF2 Nightmare Difficulty");
+		FormatEx(buffer, sizeof(buffer), "%T", "SF2 Nightmare Difficulty", LANG_SERVER);
 		AddMenuItem(g_MenuVoteDifficulty, "4", buffer);
 	}
 	if(apollyon)
 	{
-		FormatEx(buffer, sizeof(buffer), "%t", "SF2 Apollyon Difficulty");
+		FormatEx(buffer, sizeof(buffer), "%T", "SF2 Apollyon Difficulty", LANG_SERVER);
 		AddMenuItem(g_MenuVoteDifficulty, "5", buffer);
 	}
 
 	if (random)
 	{
-		FormatEx(buffer, sizeof(buffer), "%t", "SF2 Random Difficulty");
+		FormatEx(buffer, sizeof(buffer), "%T", "SF2 Random Difficulty", LANG_SERVER);
 		AddMenuItem(g_MenuVoteDifficulty, "", buffer);
 	}
 }
 
 static int Menu_Main(Handle menu, MenuAction action,int param1,int param2)
 {
+	if (action == MenuAction_Display || action == MenuAction_DisplayItem)
+	{
+		return TranslateSharedMenu(menu, action, param1, param2);
+	}
 	if (action == MenuAction_Select)
 	{
 		switch (param2)
@@ -480,6 +523,18 @@ static int Menu_Main(Handle menu, MenuAction action,int param1,int param2)
 
 static int Menu_VoteDifficulty(Handle menu, MenuAction action,int param1,int param2)
 {
+	if (action == MenuAction_Display)
+	{
+		return TranslateSharedMenu(menu, action, param1, param2);
+	}
+	if (action == MenuAction_DisplayItem)
+	{
+		char choice[8], phrase[64], name[64];
+		GetMenuItem(menu, param2, choice, sizeof(choice));
+		GetDifficultyPhrase(StringToInt(choice), phrase, sizeof(phrase));
+		FormatEx(name, sizeof(name), "%T", phrase, param1);
+		return RedrawMenuItem(name);
+	}
 	if (action == MenuAction_VoteEnd && !SF_SpecialRound(SPECIALROUND_MODBOSSES) && !g_RestartSessionConVar.BoolValue)
 	{
 		int clientInGame = 0, clientCallingForNightmare = 0;
@@ -496,8 +551,8 @@ static int Menu_VoteDifficulty(Handle menu, MenuAction action,int param1,int par
 		}
 		bool playersCalledForNightmare = (clientInGame > 0 && clientInGame == clientCallingForNightmare);
 
-		char info[64], display[256], color[32], nightmareDisplay[256];
-		GetMenuItem(menu, param1, info, sizeof(info), _, display, sizeof(display));
+		char info[64], phrase[64], color[32], nightmareDisplay[256];
+		GetMenuItem(menu, param1, info, sizeof(info));
 
 		bool rng = false;
 
@@ -620,27 +675,25 @@ static int Menu_VoteDifficulty(Handle menu, MenuAction action,int param1,int par
 		}
 
 		int difficulty = g_DifficultyConVar.IntValue;
+		GetDifficultyPhrase(difficulty, phrase, sizeof(phrase));
 		switch (difficulty)
 		{
 			case Difficulty_Easy:
 			{
-				FormatEx(display, sizeof(display), "%t", "SF2 Easy Difficulty");
+				strcopy(phrase, sizeof(phrase), "SF2 Easy Difficulty");
 				strcopy(color, sizeof(color), "{green}");
 			}
 			case Difficulty_Hard:
 			{
-				FormatEx(display, sizeof(display), "%t", "SF2 Hard Difficulty");
 				strcopy(color, sizeof(color), "{orange}");
 			}
 			case Difficulty_Insane:
 			{
-				FormatEx(display, sizeof(display), "%t", "SF2 Insane Difficulty");
 				strcopy(color, sizeof(color), "{red}");
 			}
 			case Difficulty_Nightmare:
 			{
-				FormatEx(display, sizeof(display), "%t!", "SF2 Nightmare Difficulty");
-				FormatEx(nightmareDisplay, sizeof(nightmareDisplay), "%t mode!", "SF2 Nightmare Difficulty");
+				FormatEx(nightmareDisplay, sizeof(nightmareDisplay), "%T mode!", "SF2 Nightmare Difficulty", LANG_SERVER);
 				strcopy(color, sizeof(color), "{valve}");
 				for (int i = 0; i < sizeof(g_SoundNightmareMode)-1; i++)
 				{
@@ -650,8 +703,7 @@ static int Menu_VoteDifficulty(Handle menu, MenuAction action,int param1,int par
 			}
 			case Difficulty_Apollyon:
 			{
-				FormatEx(display, sizeof(display), "%t!", "SF2 Apollyon Difficulty");
-				FormatEx(nightmareDisplay, sizeof(nightmareDisplay), "%t mode!", "SF2 Apollyon Difficulty");
+				FormatEx(nightmareDisplay, sizeof(nightmareDisplay), "%T mode!", "SF2 Apollyon Difficulty", LANG_SERVER);
 				strcopy(color, sizeof(color), "{darkgray}");
 				for (int i = 0; i < sizeof(g_SoundNightmareMode)-1; i++)
 				{
@@ -708,18 +760,21 @@ static int Menu_VoteDifficulty(Handle menu, MenuAction action,int param1,int par
 			}
 			default:
 			{
-				FormatEx(display, sizeof(display), "%t", "SF2 Normal Difficulty");
 				strcopy(color, sizeof(color), "{yellow}");
 			}
 		}
 
-		CPrintToChatAll("%t %s%s", "SF2 Difficulty Vote Finished", color, display);
+		CPrintToChatAll("%t %s%t%s", "SF2 Difficulty Vote Finished", color, phrase, difficulty >= Difficulty_Nightmare ? "!" : "");
 	}
 	return 0;
 }
 
 static int Menu_Help(Handle menu, MenuAction action,int param1,int param2)
 {
+	if (action == MenuAction_Display || action == MenuAction_DisplayItem)
+	{
+		return TranslateSharedMenu(menu, action, param1, param2);
+	}
 	if (action == MenuAction_Select)
 	{
 		switch (param2)
@@ -762,6 +817,10 @@ static int Menu_Help(Handle menu, MenuAction action,int param1,int param2)
 
 static int Menu_HelpObjective(Handle menu, MenuAction action,int param1,int param2)
 {
+	if (action == MenuAction_Display || action == MenuAction_DisplayItem)
+	{
+		return TranslateSharedMenu(menu, action, param1, param2);
+	}
 	if (action == MenuAction_Select)
 	{
 		switch (param2)
@@ -781,6 +840,10 @@ static int Menu_HelpObjective(Handle menu, MenuAction action,int param1,int para
 
 static int Menu_HelpObjective2(Handle menu, MenuAction action,int param1,int param2)
 {
+	if (action == MenuAction_Display || action == MenuAction_DisplayItem)
+	{
+		return TranslateSharedMenu(menu, action, param1, param2);
+	}
 	if (action == MenuAction_Select)
 	{
 		switch (param2)
@@ -796,6 +859,10 @@ static int Menu_HelpObjective2(Handle menu, MenuAction action,int param1,int par
 
 static int Menu_BackButtonOnly(Handle menu, MenuAction action,int param1,int param2)
 {
+	if (action == MenuAction_Display || action == MenuAction_DisplayItem)
+	{
+		return TranslateSharedMenu(menu, action, param1, param2);
+	}
 	if (action == MenuAction_Select)
 	{
 		switch (param2)
@@ -849,6 +916,10 @@ static int Menu_Credits1(Handle menu, MenuAction action,int param1,int param2)
 
 static int Menu_ClassInfo(Handle menu, MenuAction action,int param1,int param2)
 {
+	if (action == MenuAction_Display || action == MenuAction_DisplayItem)
+	{
+		return TranslateSharedMenu(menu, action, param1, param2);
+	}
 	if (action == MenuAction_Cancel)
 	{
 		if (param2 == MenuCancel_ExitBack)
@@ -867,7 +938,7 @@ static int Menu_ClassInfo(Handle menu, MenuAction action,int param1,int param2)
 		FormatEx(title, sizeof(title), "SF2 Help %s Class Info Menu Title", info);
 		FormatEx(description, sizeof(description), "SF2 Help %s Class Info Description", info);
 
-		SetMenuTitle(menuHandle, "%t %t\n \n%t\n \n", "SF2 Prefix", title, description);
+		SetMenuTitle(menuHandle, "%T %T\n \n%T\n \n", "SF2 Prefix", param1, title, param1, description, param1);
 		AddMenuItem(menuHandle, "0", "Back");
 		DisplayMenu(menuHandle, param1, 30);
 	}
@@ -889,6 +960,10 @@ static int Menu_ClassInfoBackOnly(Handle menu, MenuAction action,int param1,int 
 
 static int Menu_Settings(Handle menu, MenuAction action,int param1,int param2)
 {
+	if (action == MenuAction_Display || action == MenuAction_DisplayItem)
+	{
+		return TranslateSharedMenu(menu, action, param1, param2);
+	}
 	if (action == MenuAction_Select)
 	{
 		switch (param2)
@@ -1039,6 +1114,10 @@ static int Menu_Settings(Handle menu, MenuAction action,int param1,int param2)
 
 static int Menu_Settings_Flashlighttemp1(Handle menu, MenuAction action,int param1,int param2)
 {
+	if (action == MenuAction_Display || action == MenuAction_DisplayItem)
+	{
+		return TranslateSharedMenu(menu, action, param1, param2);
+	}
 	if (action == MenuAction_Select)
 	{
 		switch (param2)

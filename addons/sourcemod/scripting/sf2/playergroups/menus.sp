@@ -626,9 +626,7 @@ void DisplaySetGroupNameMenuToClient(int client)
 	Handle menu = CreateMenu(Menu_SetGroupName);
 	SetMenuTitle(menu, "%t %T\n \n%T\n \n", "SF2 Prefix", "SF2 Set Group Name Menu Title", client, "SF2 Set Group Name Menu Description", client);
 
-	char buffer[256];
-	Format(buffer, sizeof(buffer), "%T", "Back", client);
-	AddMenuItem(menu, "0", buffer);
+	AddMenuItem(menu, "0", "Back");
 	DisplayMenu(menu, client, MENU_TIME_FOREVER);
 }
 

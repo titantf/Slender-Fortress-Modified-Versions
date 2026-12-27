@@ -10,6 +10,10 @@ Handle g_MenuSettingsPvP;
 
 int Menu_SettingsPvP(Handle menu, MenuAction action,int  param1,int param2)
 {
+	if (action == MenuAction_Display || action == MenuAction_DisplayItem)
+	{
+		return TranslateSharedMenu(menu, action, param1, param2);
+	}
 	if (action == MenuAction_Select)
 	{
 		switch (param2)

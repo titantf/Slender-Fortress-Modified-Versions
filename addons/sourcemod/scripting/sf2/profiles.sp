@@ -939,10 +939,10 @@ void InitiateBossPackVote(int initiator)
 	{
 		return;
 	}
-	Handle voteMenu = NativeVotes_Create(Menu_BossPackVote, NativeVotesType_Custom_Mult);
+	Handle voteMenu = NativeVotes_Create(Menu_BossPackVote, NativeVotesType_Custom_Mult, NATIVEVOTES_ACTIONS_DEFAULT|MenuAction_Display);
 	NativeVotes_SetInitiator(voteMenu, initiator);
 	char title[255];
-	FormatEx(title,255,"%t %t","SF2 Prefix","SF2 Boss Pack Vote Menu Title");
+	FormatEx(title,255,"%T %T","SF2 Prefix",LANG_SERVER,"SF2 Boss Pack Vote Menu Title",LANG_SERVER); // each player gets their own in MenuAction_Display
 	NativeVotes_SetDetails(voteMenu,title);
 	StringMap menuDisplayNamesTrie = new StringMap();
 	ArrayList menuOptionsInfo = new ArrayList(128);
@@ -1061,6 +1061,12 @@ static int Menu_BossPackVote(Handle menu, MenuAction action,int param1,int param
 	switch (action)
 	{
 
+		case MenuAction_Display:
+		{
+			char title[255];
+			FormatEx(title, sizeof(title), "%T %T", "SF2 Prefix", param1, "SF2 Boss Pack Vote Menu Title", param1);
+			return view_as<int>(NativeVotes_RedrawVoteTitle(title));
+		}
 		case MenuAction_VoteCancel:
 		{
 			g_BossPackVotedConVar.SetString("");
@@ -1088,15 +1094,14 @@ static int Menu_BossPackVote(Handle menu, MenuAction action,int param1,int param
 		{
 			g_BossPackVoteCompleted = true;
 
-			char bossPack[64], bossPackName[64], display[120];
+			char bossPack[64], bossPackName[64];
 			NativeVotes_GetItem(menu, param1, bossPack, sizeof(bossPack), bossPackName, sizeof(bossPackName));
 
 			g_BossProfilePackConVar.SetString(bossPack);
 			g_BossPackVotedConVar.SetString(bossPack);
 
 			CPrintToChatAll("{royalblue}%t {default}%t", "SF2 Prefix", "SF2 Boss Pack Vote Successful", bossPackName);
-			FormatEx(display,120,"%t","SF2 Boss Pack Vote Successful", bossPackName);
-			NativeVotes_DisplayPass(menu, display);
+			NativeVotes_DisplayPassCustom(menu, "%t", "SF2 Boss Pack Vote Successful", bossPackName);
 		}
 		case MenuAction_End:
 		{
