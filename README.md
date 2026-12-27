@@ -37,6 +37,8 @@ shows every change.
   the boss health on a boxing map leaves the text of a player who is away alone.
 - Menus have the right titles and a space after `[SF2]`, a pick in the Queue List or Current Bosses keeps the list open, and
   the names of special rounds are no longer cut at 63 letters.
+- A map prop whose model is not in the map, the game or on the server is not drawn, so players see no ERROR sign. Two maps
+  get the wall texture they came without.
 - From upstream after 7bc3ade0: `new CBaseNPC()` (286b3821), which the CBaseNPC 1.15 include expects.
 - `include/morecolors.inc` is in the repository (More Colors 1.9.1 by Dr. McKay), because the chat change is in it.
 

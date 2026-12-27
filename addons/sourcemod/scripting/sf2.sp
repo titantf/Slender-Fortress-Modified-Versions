@@ -874,6 +874,7 @@ int g_FlashlightHaloModel = -1;
 #include "sf2/effects.sp"
 #include "sf2/playergroups.sp"
 #include "sf2/mapentities.sp"
+#include "sf2/mapprops.sp"
 #include "sf2/menus.sp"
 #include "sf2/npc.sp"
 #include "sf2/pvp.sp"
@@ -1085,6 +1086,7 @@ static void StartPlugin()
 	}
 
 	PrecacheStuff();
+	MapProps_Start();
 
 	if (i2 == 1 || i2 == 2 || i2 == 0)
 	{
@@ -1338,6 +1340,7 @@ static void StopPlugin()
 	}
 
 	g_Enabled = false;
+	MapProps_Stop();
 
 	g_RestartSessionEnabled = false;
 	g_RestartSessionConVar.SetBool(false);
@@ -2357,6 +2360,7 @@ public void OnEntityCreated(int ent, const char[] classname)
 	{
 		g_GlowRefs.Push(EntIndexToEntRef(ent));
 	}
+	MapProps_OnEntityCreated(ent, classname);
 	PvP_OnEntityCreated(ent, classname);
 }
 
