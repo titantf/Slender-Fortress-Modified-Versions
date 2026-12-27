@@ -3795,6 +3795,8 @@ public void OnClientDisconnect(int client)
 	delete message;
 	EndMessage();
 
+	BossPackVoteOnClientDisconnect(client);
+
 	g_SeeUpdateMenu[client] = false;
 	g_PlayerEscaped[client] = false;
 	g_PlayerNoPoints[client] = false;

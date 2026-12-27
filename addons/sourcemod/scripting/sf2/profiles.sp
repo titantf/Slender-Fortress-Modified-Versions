@@ -1044,6 +1044,18 @@ void InitiateBossPackVote(int initiator)
 	Call_Finish();
 }
 
+/**
+ * NativeVotes counts a player who voted and then leaves twice. The vote then ends before everybody was asked: of two
+ * players, the other one gets no vote at all (titantf/titan#3125). Taking the vote back first makes the count right.
+ */
+void BossPackVoteOnClientDisconnect(int client)
+{
+	if (g_BossPackVoteStarted && NativeVotes_IsVoteInProgress() && NativeVotes_IsClientInVotePool(client))
+	{
+		NativeVotes_RedrawClientVote(client, true);
+	}
+}
+
 static int Menu_BossPackVote(Handle menu, MenuAction action,int param1,int param2)
 {
 	switch (action)
