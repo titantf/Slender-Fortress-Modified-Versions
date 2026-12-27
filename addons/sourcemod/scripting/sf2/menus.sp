@@ -1094,12 +1094,14 @@ static int Menu_Settings_Flashlighttemp1(Handle menu, MenuAction action,int para
 				ClientSaveCookies(param1);
 			}
 		}
+		CPrintToChat(param1, "Your flashlight is set to {olive}%d000 Kelvin{default}.", g_PlayerPreferences[param1].PlayerPreference_FlashlightTemperature);
+		DisplayMenu(g_MenuSettings, param1, 30);
 	}
 	else if (action == MenuAction_Cancel)
 	{
 		if (param2 == MenuCancel_ExitBack)
 		{
-			DisplayMenu(g_MenuMain, param1, 30);
+			DisplayMenu(g_MenuSettings, param1, 30);
 		}
 	}
 	return 0;

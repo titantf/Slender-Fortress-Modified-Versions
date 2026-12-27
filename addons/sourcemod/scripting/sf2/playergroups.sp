@@ -49,7 +49,7 @@ void SendPlayerGroupInvitation(int client,int groupID,int inviter=-1)
 	{
 		if (IsValidClient(inviter))
 		{
-			// TODO: Send message to the inviter that the client is invalid!
+			CPrintToChat(inviter, "That player is a spectator or has left, so no invitation was sent.");
 		}
 
 		return;
@@ -59,7 +59,7 @@ void SendPlayerGroupInvitation(int client,int groupID,int inviter=-1)
 	{
 		if (IsValidClient(inviter))
 		{
-			// TODO: Send message to the inviter that the client is currently in-game.
+			CPrintToChat(inviter, "%N is in the round now. Invite them when they are out.", client);
 		}
 
 		return;
@@ -172,7 +172,12 @@ static int Menu_GroupInvite(Handle menu, MenuAction action,int param1,int param2
 			if (IsPlayerGroupActive(groupIndex))
 			{
 				int myGroupIndex = ClientGetPlayerGroup(param1);
-				if (IsPlayerGroupActive(myGroupIndex))
+				// The same two rules as in SendPlayerGroupInvitation: both can change while the menu is open.
+				if (!IsClientParticipating(param1) || !g_PlayerEliminated[param1])
+				{
+					CPrintToChat(param1, "Join a group while you are on a team and out of the round.");
+				}
+				else if (IsPlayerGroupActive(myGroupIndex))
 				{
 					if (myGroupIndex == groupIndex)
 					{
