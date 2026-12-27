@@ -68,6 +68,7 @@ stock void TryPrecacheBossProfileSoundPath(const char[] soundPath, bool disableW
 
 /**
  * Precaches a model path relative to models/ and adds it to the downloads table if valid.
+ * The .dx80.vtx and .sw.vtx meshes are not offered: no player's game reads them (titantf/titan#1690).
  *
  * @param path		Path to model, relative to models/ folder.
  * @param phy	Determines if the .phy file extension should be checked.
@@ -95,23 +96,6 @@ stock void PrecacheModel2(const char[] path, bool phy = true, bool xbox = false,
 	ReplaceString(fixedPath, sizeof(fixedPath), ".mdl", "", false);
 
 	char buffer[PLATFORM_MAX_PATH];
-	FormatEx(buffer, sizeof(buffer), "models/%s.dx80.vtx", fixedPath);
-	if (checkFile)
-	{
-		if (FileExists(buffer, true))
-		{
-			AddFileToDownloadsTable(buffer);
-		}
-		else
-		{
-			PrintToServer("[SF2] File %s is missing from the server files!", buffer);
-		}
-	}
-	else
-	{
-		AddFileToDownloadsTable(buffer);
-	}
-
 	FormatEx(buffer, sizeof(buffer), "models/%s.dx90.vtx", fixedPath);
 	if (checkFile)
 	{
@@ -162,23 +146,6 @@ stock void PrecacheModel2(const char[] path, bool phy = true, bool xbox = false,
 		{
 			AddFileToDownloadsTable(buffer);
 		}
-	}
-
-	FormatEx(buffer, sizeof(buffer), "models/%s.sw.vtx", fixedPath);
-	if (checkFile)
-	{
-		if (FileExists(buffer, true))
-		{
-			AddFileToDownloadsTable(buffer);
-		}
-		else
-		{
-			PrintToServer("[SF2] File %s is missing from the server files!", buffer);
-		}
-	}
-	else
-	{
-		AddFileToDownloadsTable(buffer);
 	}
 
 	FormatEx(buffer, sizeof(buffer), "models/%s.vvd", fixedPath);
