@@ -355,8 +355,42 @@ Action Hook_TEFireBullets(const char[] te_name,const int[] players,int numClient
 	return Plugin_Continue;
 }
 
+// The static loop that a boss itself plays to a client (sound_static_loop_local).
+static void ClientStopStaticLoop(int client, int bossIndex)
+{
+	if (NPCGetUniqueID(bossIndex) == -1 || !(NPCGetFlags(bossIndex) & SFF_HASSTATICLOOPLOCALSOUND))
+	{
+		return;
+	}
+
+	int boss = NPCGetEntIndex(bossIndex);
+	if (!boss || boss == INVALID_ENT_REFERENCE)
+	{
+		return;
+	}
+
+	char profile[SF2_MAX_PROFILE_NAME_LENGTH], loopSound[PLATFORM_MAX_PATH];
+	NPCGetProfile(bossIndex, profile, sizeof(profile));
+	GetBossProfileStaticLocalSound(profile, loopSound, sizeof(loopSound));
+
+	if (loopSound[0] != '\0')
+	{
+		EmitSoundToClient(client, loopSound, boss, SNDCHAN_STATIC, _, SND_CHANGEVOL | SND_STOP, 0.0);
+	}
+}
+
 void ClientResetStatic(int client)
 {
+	// ClientProcessVisibility stops it for living players only (titantf/titan#3427).
+	for (int i = 0; i < MAX_BOSSES; i++)
+	{
+		if (g_PlayerStaticMode[client][i] == Static_Increase && IsClientInGame(client))
+		{
+			ClientStopStaticLoop(client, i);
+		}
+		g_PlayerStaticMode[client][i] = Static_None;
+	}
+
 	g_PlayerStaticMaster[client] = -1;
 	g_PlayerStaticTimer[client] = null;
 	g_PlayerStaticIncreaseRate[client] = 0.0;
@@ -1121,19 +1155,7 @@ void ClientProcessVisibility(int client)
 		else if (g_PlayerStaticMode[client][i] != Static_Increase &&
 			oldStaticMode[i] == Static_Increase)
 		{
-			if (NPCGetFlags(i) & SFF_HASSTATICLOOPLOCALSOUND)
-			{
-				if (boss && boss != INVALID_ENT_REFERENCE)
-				{
-					char loopSound[PLATFORM_MAX_PATH];
-					GetBossProfileStaticLocalSound(profile, loopSound, sizeof(loopSound));
-
-					if (loopSound[0] != '\0')
-					{
-						EmitSoundToClient(client, loopSound, boss, SNDCHAN_STATIC, _, SND_CHANGEVOL | SND_STOP, 0.0);
-					}
-				}
-			}
+			ClientStopStaticLoop(client, i);
 		}
 	}
 
