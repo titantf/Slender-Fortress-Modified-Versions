@@ -1131,6 +1131,14 @@ static void StartPlugin()
 		}
 		OnClientPutInServer(i);
 	}
+
+	// Loaded in the middle of a round: the bosses, pages and state of it are gone, and a game is only set up at a
+	// round start. Without a new one the round would wait for ever.
+	if (GameRules_GetRoundState() == RoundState_RoundRunning && GetClientCount(true) > 0)
+	{
+		CPrintToChatAll("{royalblue}Slender Fortress{default} restarted. This round starts again in 5 seconds.");
+		ServerCommand("mp_restartgame 5");
+	}
 }
 
 static void PrecacheStuff()
