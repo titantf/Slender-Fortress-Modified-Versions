@@ -735,6 +735,11 @@ static Action DevCommand_BossPackVote(int client,int args)
 	{
 		return Plugin_Continue;
 	}
+	if (NativeVotes_IsVoteInProgress())
+	{
+		ReplyToCommand(client, "Another vote is on the screen. Start the boss pack vote when it has ended.");
+		return Plugin_Handled;
+	}
 	InitiateBossPackVote(client);
 	return Plugin_Handled;
 }

@@ -39,6 +39,11 @@ static StringMap g_Activities;
 
 static char mapBossPack[64];
 
+// The pack the players voted for. A console variable, because the plugin is unloaded between two Slender maps.
+static ConVar g_BossPackVotedConVar;
+// That pack, on a map whose config picks another one: said once when the first round starts.
+static char g_BossPackOverruled[64];
+
 GlobalForward g_OnBossProfileLoadedFwd;
 static GlobalForward g_OnBossProfileUnloadedFwd;
 
@@ -82,6 +87,7 @@ void InitializeBossProfiles()
 	AddProfileActivities();
 
 	g_BossProfilePackConVar = CreateConVar("sf2_boss_profile_pack", "", "The boss pack referenced in profiles_packs.cfg that should be loaded.", FCVAR_NOTIFY | FCVAR_DONTRECORD);
+	g_BossPackVotedConVar = CreateConVar("sf2_boss_profile_pack_voted", "", "Set by the plugin: the boss pack that won the vote, until the next Slender Fortress map loads.", FCVAR_DONTRECORD);
 	g_BossProfilePackDefaultConVar = CreateConVar("sf2_boss_profile_pack_default", "", "If the boss pack defined in sf2_boss_profile_pack is blank or could not be loaded, this pack will be used instead.", FCVAR_NOTIFY);
 	g_BossPackEndOfMapVoteConVar = CreateConVar("sf2_boss_profile_pack_endvote", "0", "Enables/Disables a boss pack vote at the end of the map.");
 	g_BossPackVoteStartTimeConVar = CreateConVar("sf2_boss_profile_pack_endvote_start", "4", "Specifies when to start the vote based on time remaining on the map, in minutes.", FCVAR_NOTIFY);
@@ -507,6 +513,12 @@ void ReloadBossProfiles()
 
 			g_BossProfilePackConVar.GetString(mapBossPack, sizeof(mapBossPack));
 
+			g_BossPackVotedConVar.GetString(g_BossPackOverruled, sizeof(g_BossPackOverruled));
+			if (strcmp(g_BossPackOverruled, mapBossPack) == 0)
+			{
+				g_BossPackOverruled[0] = '\0';
+			}
+
 			bool voteBossPackLoaded = false;
 
 			do
@@ -605,6 +617,7 @@ void ReloadBossProfiles()
 	g_hSelectableBossProfileQueueList = g_SelectableBossProfileList.Clone();
 
 	g_BossProfilePackConVar.SetString("");
+	g_BossPackVotedConVar.SetString("");
 
 	profiler.Stop();
 	LogSF2Message("Time to take to load all boss configs: %f", profiler.Time);
@@ -866,8 +879,42 @@ void CheckRoundLimitForBossPackVote(int roundCount)
 	//delete g_MaxRoundsConVar;
 }
 
+static bool GetBossPackName(const char[] pack, char[] name, int length)
+{
+	g_BossPackConfig.Rewind();
+	if (!g_BossPackConfig.JumpToKey("packs") || !g_BossPackConfig.JumpToKey(pack))
+	{
+		return false;
+	}
+	g_BossPackConfig.GetString("name", name, length, pack);
+	return name[0] != '\0';
+}
+
+// Some maps have a boss pack of their own, which plays there whatever pack won the vote on the map before.
+void BossPackSayOverruled()
+{
+	if (g_BossPackOverruled[0] == '\0')
+	{
+		return;
+	}
+
+	char voted[64], own[64];
+	bool named = GetBossPackName(g_BossPackOverruled, voted, sizeof(voted)) && GetBossPackName(mapBossPack, own, sizeof(own));
+	g_BossPackOverruled[0] = '\0';
+	if (named)
+	{
+		LogMessage("This map plays its own boss pack \"%s\", not \"%s\" that won the vote", own, voted);
+		CPrintToChatAll("{dodgerblue}This map always has its own bosses: {lightblue}%s{dodgerblue}. {lightblue}%s{dodgerblue}, which won the vote, does not play here.", own, voted);
+	}
+}
+
 void InitiateBossPackVote(int initiator)
 {
+	// NativeVotes stops with an error when any vote is on the screen, and the timed vote would then never come.
+	if (g_BossPackVoteStarted || NativeVotes_IsVoteInProgress())
+	{
+		return;
+	}
 	if (initiator<33) //A admin called the command, it's probably for a good reason
 	{
 		g_BossPackVoteCompleted = false;
@@ -876,10 +923,6 @@ void InitiateBossPackVote(int initiator)
 	if (initiator < 1)
 	{
 		initiator = NATIVEVOTES_SERVER_INDEX;
-	}
-	if (g_BossPackVoteStarted || g_BossPackVoteCompleted || NativeVotes_IsVoteInProgress())
-	{
-
 	}
 	// Gather boss packs, if any.
 	if (g_BossPackConfig == null)
@@ -1008,6 +1051,7 @@ static int Menu_BossPackVote(Handle menu, MenuAction action,int param1,int param
 
 		case MenuAction_VoteCancel:
 		{
+			g_BossPackVotedConVar.SetString("");
 			if (param1 == VoteCancel_NoVotes)
 			{
 				NativeVotes_DisplayFail(menu, NativeVotesFail_NotEnoughVotes);
@@ -1036,6 +1080,7 @@ static int Menu_BossPackVote(Handle menu, MenuAction action,int param1,int param
 			NativeVotes_GetItem(menu, param1, bossPack, sizeof(bossPack), bossPackName, sizeof(bossPackName));
 
 			g_BossProfilePackConVar.SetString(bossPack);
+			g_BossPackVotedConVar.SetString(bossPack);
 
 			CPrintToChatAll("{royalblue}%t {default}%t", "SF2 Prefix", "SF2 Boss Pack Vote Successful", bossPackName);
 			FormatEx(display,120,"%t","SF2 Boss Pack Vote Successful", bossPackName);

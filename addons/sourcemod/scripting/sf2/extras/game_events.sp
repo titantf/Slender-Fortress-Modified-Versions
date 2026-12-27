@@ -87,6 +87,7 @@ Action Event_RoundStart(Handle event, const char[] name, bool dB)
 		g_RoundActiveCount++;
 
 		InitializeNewGame();
+		BossPackSayOverruled();
 	}
 
 	PvP_OnRoundStart();
