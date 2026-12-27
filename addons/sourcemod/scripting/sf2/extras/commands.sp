@@ -579,7 +579,24 @@ static Action Command_NoPoints(int client,int args)
 	{
 		return Plugin_Handled;
 	}
-	if (!g_PlayerNoPoints[client])
+	// "!slafk off" means off, also for a player who is not AFK (titantf/titan#2925).
+	char word[8];
+	GetCmdArg(1, word, sizeof(word));
+	bool afk = !g_PlayerNoPoints[client];
+	if (StrEqual(word, "on", false))
+	{
+		afk = true;
+	}
+	else if (StrEqual(word, "off", false))
+	{
+		afk = false;
+	}
+	else if (word[0] != '\0')
+	{
+		ReplyToCommand(client, "[SF2] Type !slafk, !slafk on or !slafk off.");
+		return Plugin_Handled;
+	}
+	if (afk)
 	{
 		CPrintToChat(client, "%T", "SF2 AFK On", client);
 		g_PlayerNoPoints[client] = true;
@@ -602,6 +619,14 @@ static Action Command_ToggleFlashlight(int client,int args)
 	}
 	if (IsServerConsole(client))
 	{
+		return Plugin_Handled;
+	}
+
+	// A line for the chat command only: a key bound to it stays quiet.
+	if (IsClientInGame(client) && GetCmdReplySource() == SM_REPLY_TO_CHAT
+		&& (!IsPlayerAlive(client) || g_PlayerEliminated[client] || DidClientEscape(client)))
+	{
+		ReplyToCommand(client, "[SF2] The flashlight works only while you are alive in the round.");
 		return Plugin_Handled;
 	}
 
@@ -925,6 +950,11 @@ static Action Command_GhostMode(int client,int args)
 		return Plugin_Handled;
 	}
 
+	if (!IsRoundEnding() && !IsRoundInWarmup() && !g_PlayerEliminated[client] && IsClientParticipating(client))
+	{
+		CPrintToChat(client, "{red}Ghost Mode is for players who are out of the round.");
+		return Plugin_Handled;
+	}
 	if (IsRoundEnding() || IsRoundInWarmup() || !g_PlayerEliminated[client] || !IsClientParticipating(client) || g_PlayerProxy[client] || IsClientInPvP(client) || IsClientInKart(client) || TF2_IsPlayerInCondition(client,TFCond_Taunting)|| TF2_IsPlayerInCondition(client,TFCond_Charging) || g_LastCommandTime[client] > GetEngineTime())
 	{
 		CPrintToChat(client, "{red}%T", "SF2 Ghost Mode Not Allowed", client);

@@ -218,6 +218,10 @@ Command
 */
 Action Command_Pack(int client,int args)
 {
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 	if (!g_BossPackEndOfMapVoteConVar.BoolValue || !g_BossPackVoteEnabled)
 	{
 		CPrintToChat(client,"{red}Boss pack vote is disabled on this server.");
@@ -244,6 +248,10 @@ Action Command_Pack(int client,int args)
 
 Action Command_NextPack(int client,int args)
 {
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 	if (!g_BossPackEndOfMapVoteConVar.BoolValue || !g_BossPackVoteEnabled)
 	{
 		CPrintToChat(client,"{red}Boss pack vote is disabled on this server.");
