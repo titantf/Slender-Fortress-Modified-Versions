@@ -1339,6 +1339,8 @@ Action Timer_GhostModeConnectionCheck(Handle timer, any userid)
 
 		if (GetGameTime() >= bootTime || checkBool)
 		{
+			// Leaving ghost mode resets the time.
+			int timeOutSeconds = bootTime < 0.0 ? 0 : RoundFloat(bootTime - g_PlayerGhostModeConnectionTimeOutTime[client]);
 			ClientSetGhostModeState(client, false);
 			TF2_RespawnPlayer(client);
 
@@ -1347,8 +1349,7 @@ Action Timer_GhostModeConnectionCheck(Handle timer, any userid)
 
 			LogSF2Message("Removed %N (%s) from ghost mode due to timing out for %f seconds", client, authString, g_GhostModeConnectionToleranceConVar.FloatValue);
 
-			float timeOutTime = g_PlayerGhostModeConnectionTimeOutTime[client];
-			CPrintToChatRound(client, "\x08FF4040FF%T", "SF2 Ghost Mode Bad Connection", client, RoundFloat(bootTime - timeOutTime));
+			CPrintToChatRound(client, "\x08FF4040FF%T", "SF2 Ghost Mode Bad Connection", client, timeOutSeconds);
 
 			return Plugin_Stop;
 		}

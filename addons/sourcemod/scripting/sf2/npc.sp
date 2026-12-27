@@ -4454,7 +4454,7 @@ static Action Timer_SlenderTeleportThink(Handle timer, any bossIndex)
 
 									for (int i = 1; i <= MaxClients; i++)
 									{
-										if (!IsClientInGame(i) || !IsPlayerAlive(i) || g_PlayerEliminated[i] || IsClientInGhostMode(i))
+										if (!IsClientInGame(i) || !IsPlayerAlive(i) || g_PlayerEliminated[i] || IsClientInGhostMode(i) || DidClientEscape(i))
 										{
 											continue;
 										}
@@ -4995,10 +4995,118 @@ bool TraceRayDontHitAnything(int entity,int mask, any data)
 	return false;
 }
 
+#define PROXY_AREA_TRIES 24 // Areas of one range section that are traced for a proxy at most.
+
+/**
+ *	Checks if a proxy can appear at the center of a nav area, and gives the position on the ground.
+ */
+static bool IsProxyAreaUsable(CNavArea area, int client, int bossIndex, int teleportTarget, float minRange, float spawnPos[3])
+{
+	float areaSpawnPoint[3];
+	area.GetCenter(areaSpawnPoint);
+
+	// Check space. First raise to HalfHumanHeight * 2, then trace downwards to get ground level.
+	float traceStartPos[3];
+	traceStartPos[0] = areaSpawnPoint[0];
+	traceStartPos[1] = areaSpawnPoint[1];
+	traceStartPos[2] = areaSpawnPoint[2] + (HalfHumanHeight * 2.0);
+
+	float traceMins[3];
+	traceMins[0] = HULL_TF2PLAYER_MINS[0];
+	traceMins[1] = HULL_TF2PLAYER_MINS[1];
+	traceMins[2] = 0.0;
+
+	float traceMaxs[3];
+	traceMaxs[0] = HULL_TF2PLAYER_MAXS[0];
+	traceMaxs[1] = HULL_TF2PLAYER_MAXS[1];
+	traceMaxs[2] = 0.0;
+
+	Handle trace = TR_TraceHullFilterEx(traceStartPos,
+		areaSpawnPoint,
+		traceMins,
+		traceMaxs,
+		MASK_NPCSOLID,
+		TraceRayDontHitEntity,
+		teleportTarget);
+
+	float traceHitPos[3];
+	TR_GetEndPosition(traceHitPos, trace);
+	traceHitPos[2] += 1.0;
+	delete trace;
+
+	if (TR_PointOutsideWorld(traceHitPos))
+	{
+		#if defined DEBUG
+		SendDebugMessageToPlayers(DEBUG_BOSS_PROXIES, 0, "[PROXIES] Boss %d spawn proxy %d because the position is outside the world!", bossIndex, client);
+		#endif
+		return false;
+	}
+	if (IsSpaceOccupiedPlayer(traceHitPos, HULL_TF2PLAYER_MINS, HULL_TF2PLAYER_MAXS, client))
+	{
+		traceHitPos[2] +=5.0;
+		if (IsSpaceOccupiedPlayer(traceHitPos, HULL_TF2PLAYER_MINS, HULL_TF2PLAYER_MAXS, client))
+		{
+			#if defined DEBUG
+			SendDebugMessageToPlayers(DEBUG_BOSS_PROXIES, 0, "[PROXIES] Boss %d could not spawn proxy %d because the space is occupied!", bossIndex, client);
+			#endif
+			return false;
+		}
+	}
+	if (IsSpaceOccupiedNPC(traceHitPos,
+		HULL_TF2PLAYER_MINS,
+		HULL_TF2PLAYER_MAXS,
+		client))
+	{
+		#if defined DEBUG
+		SendDebugMessageToPlayers(DEBUG_BOSS_PROXIES, 0, "[PROXIES] Boss %d could not spawn proxy %d because the space is occupied by another boss!", bossIndex, client);
+		#endif
+		return false;
+	}
+
+	// Check minimum range with players.
+	for (int teleportClient = 1; teleportClient <= MaxClients; teleportClient++)
+	{
+		if (!IsClientInGame(teleportClient) ||
+			!IsPlayerAlive(teleportClient) ||
+			g_PlayerEliminated[teleportClient] ||
+			IsClientInGhostMode(teleportClient) ||
+			DidClientEscape(teleportClient))
+		{
+			continue;
+		}
+
+		float tempPos[3];
+		GetClientAbsOrigin(teleportClient, tempPos);
+
+		if (GetVectorSquareMagnitude(traceHitPos, tempPos) <= SquareFloat(minRange))
+		{
+			#if defined DEBUG
+			SendDebugMessageToPlayers(DEBUG_BOSS_PROXIES, 0, "[PROXIES] Boss %d could not spawn proxy %d because player %d is too close!", bossIndex, client, teleportClient);
+			#endif
+			return false;
+		}
+	}
+
+	// Check visibility last, it's up to one trace for each player.
+	if (!SF_IsBoxingMap() && !SF_IsRaidMap() && !SF_IsProxyMap() && !SF_BossesChaseEndlessly() && IsPointVisibleToAPlayer(traceHitPos, false, false))
+	{
+		#if defined DEBUG
+		SendDebugMessageToPlayers(DEBUG_BOSS_PROXIES, 0, "[PROXIES] Boss %d could not spawn proxy %d because a player sees the spawn position!", bossIndex, client);
+		#endif
+		return false;
+	}
+
+	spawnPos = traceHitPos;
+	return true;
+}
+
 /**
  *	Calculates the position and spawn point for a proxy.
+ *
+ *	@param areas	To place more than one proxy of a boss in the same frame: an empty ArrayList(2) that is given to each call.
+ *					It keeps the nav areas around the target, without those that were already refused.
  */
-bool SpawnProxy(int client, int bossIndex, float teleportPos[3], int &spawnPointEnt=-1)
+bool SpawnProxy(int client, int bossIndex, float teleportPos[3], int &spawnPointEnt=-1, ArrayList areas=null)
 {
 	spawnPointEnt = -1;
 
@@ -5092,227 +5200,94 @@ bool SpawnProxy(int client, int bossIndex, float teleportPos[3], int &spawnPoint
 	float teleportMinRange = g_SlenderProxyTeleportMinRange[bossIndex][difficulty];
 	CBaseCombatCharacter tempCharacter = CBaseCombatCharacter(teleportTarget);
 	CNavArea targetArea = tempCharacter.GetLastKnownArea();
-	int teleportAreaIndex = -1;
+	bool foundArea = false;
 
 	if (targetArea != NULL_AREA)
 	{
-		// Search outwards until travel distance is at maximum range.
-		ArrayList areaArray = new ArrayList(2);
-		SurroundingAreasCollector collector = TheNavMesh.CollectSurroundingAreas(targetArea, g_SlenderProxyTeleportMaxRange[bossIndex][difficulty], _, _);
+		bool ownAreas = areas == null;
+		if (ownAreas)
 		{
-			int poppedAreas;
+			areas = new ArrayList(2);
+		}
 
-			for (int areaIndex = 0, maxCount = collector.Count(); areaIndex < maxCount; areaIndex++)
+		if (areas.Length == 0)
+		{
+			// Search outwards until travel distance is at maximum range.
+			float teleportMaxRange = g_SlenderProxyTeleportMaxRange[bossIndex][difficulty];
+			SurroundingAreasCollector collector = TheNavMesh.CollectSurroundingAreas(targetArea, teleportMaxRange, _, _);
+
+			// Only the areas in one of the three range sections can be used, the closest section comes first.
+			for (int section = 1, maxCount = collector.Count(); section <= 3; section++)
 			{
-				CNavArea Area = collector.Get(areaIndex);
+				float rangeSectionMin = teleportMinRange + (teleportMaxRange - teleportMinRange) * (float(section - 1) / 3.0);
+				float rangeSectionMax = teleportMinRange + (teleportMaxRange - teleportMinRange) * (float(section) / 3.0);
 
-				// Check flags.
-				if (Area.GetAttributes() & NAV_MESH_NO_HOSTAGES)
+				for (int areaIndex = 0; areaIndex < maxCount; areaIndex++)
 				{
-					// Don't spawn/teleport at areas marked with the "NO HOSTAGES" flag.
-					continue;
-				}
+					CNavArea area = collector.Get(areaIndex);
+					float dist = area.GetCostSoFar();
+					if (dist <= rangeSectionMin || dist >= rangeSectionMax)
+					{
+						continue;
+					}
 
-				int index = areaArray.Push(Area);
-				areaArray.Set(index, Area.GetCostSoFar(), 1);
-				poppedAreas++;
+					// Check flags.
+					if (area.GetAttributes() & NAV_MESH_NO_HOSTAGES)
+					{
+						// Don't spawn/teleport at areas marked with the "NO HOSTAGES" flag.
+						continue;
+					}
+
+					int index = areas.Push(area);
+					areas.Set(index, section, 1);
+				}
 			}
+			delete collector;
 
 			#if defined DEBUG
-			SendDebugMessageToPlayers(DEBUG_BOSS_PROXIES, 0, "Teleport for boss %d: collected %d areas", bossIndex, poppedAreas);
+			SendDebugMessageToPlayers(DEBUG_BOSS_PROXIES, 0, "Teleport for boss %d: collected %d areas", bossIndex, areas.Length);
 			#endif
-			delete collector;
 		}
 
-		ArrayList areaArrayClose = new ArrayList(4);
-		ArrayList areaArrayAverage = new ArrayList(4);
-		ArrayList areaArrayFar = new ArrayList(4);
-
-		for (int i = 1; i <= 3; i++)
+		// Try random areas of the closest section until one is good. A section without a good area leaves the list, then comes the next one.
+		int sectionCount = 0;
+		int tries = 0;
+		while (areas.Length > 0)
 		{
-			float rangeSectionMin = teleportMinRange + (g_SlenderProxyTeleportMaxRange[bossIndex][difficulty] - teleportMinRange) * (float(i - 1) / 3.0);
-			float rangeSectionMax = teleportMinRange + (g_SlenderProxyTeleportMaxRange[bossIndex][difficulty] - teleportMinRange) * (float(i) / 3.0);
-
-			for (int i2 = 0, size = areaArray.Length; i2 < size; i2++)
+			if (sectionCount == 0)
 			{
-				CNavArea area = areaArray.Get(i2);
-
-				float areaSpawnPoint[3];
-				area.GetCenter(areaSpawnPoint);
-
-				// Check space. First raise to HalfHumanHeight * 2, then trace downwards to get ground level.
-				float traceStartPos[3];
-				traceStartPos[0] = areaSpawnPoint[0];
-				traceStartPos[1] = areaSpawnPoint[1];
-				traceStartPos[2] = areaSpawnPoint[2] + (HalfHumanHeight * 2.0);
-
-				float traceMins[3];
-				traceMins[0] = HULL_TF2PLAYER_MINS[0];
-				traceMins[1] = HULL_TF2PLAYER_MINS[1];
-				traceMins[2] = 0.0;
-
-				float traceMaxs[3];
-				traceMaxs[0] = HULL_TF2PLAYER_MAXS[0];
-				traceMaxs[1] = HULL_TF2PLAYER_MAXS[1];
-				traceMaxs[2] = 0.0;
-
-				Handle trace = TR_TraceHullFilterEx(traceStartPos,
-					areaSpawnPoint,
-					traceMins,
-					traceMaxs,
-					MASK_NPCSOLID,
-					TraceRayDontHitEntity,
-					teleportTarget);
-
-				float traceHitPos[3];
-				TR_GetEndPosition(traceHitPos, trace);
-				traceHitPos[2] += 1.0;
-				delete trace;
-
-				if (TR_PointOutsideWorld(traceHitPos))
+				tries = 0;
+				int section = areas.Get(0, 1);
+				for (int size = areas.Length; sectionCount < size && areas.Get(sectionCount, 1) == section; sectionCount++)
 				{
-					#if defined DEBUG
-					SendDebugMessageToPlayers(DEBUG_BOSS_PROXIES, 0, "[PROXIES] Boss %d spawn proxy %d because the position is outside the world!", bossIndex, client);
-					#endif
-					continue;
 				}
-				if (IsSpaceOccupiedPlayer(traceHitPos, HULL_TF2PLAYER_MINS, HULL_TF2PLAYER_MAXS, client))
-				{
-					traceHitPos[2] +=5.0;
-					if (IsSpaceOccupiedPlayer(traceHitPos, HULL_TF2PLAYER_MINS, HULL_TF2PLAYER_MAXS, client))
-					{
-						#if defined DEBUG
-						SendDebugMessageToPlayers(DEBUG_BOSS_PROXIES, 0, "[PROXIES] Boss %d could not spawn proxy %d because the space is occupied!", bossIndex, client);
-						#endif
-						continue;
-					}
-				}
-				if (IsSpaceOccupiedNPC(traceHitPos,
-					HULL_TF2PLAYER_MINS,
-					HULL_TF2PLAYER_MAXS,
-					client))
-				{
-					#if defined DEBUG
-					SendDebugMessageToPlayers(DEBUG_BOSS_PROXIES, 0, "[PROXIES] Boss %d could not spawn proxy %d because the space is occupied by another boss!", bossIndex, client);
-					#endif
-					continue;
-				}
+			}
 
-				areaSpawnPoint[0] = traceHitPos[0];
-				areaSpawnPoint[1] = traceHitPos[1];
-				areaSpawnPoint[2] = traceHitPos[2];
+			int arrayIndex = GetRandomInt(0, sectionCount - 1);
+			if (IsProxyAreaUsable(areas.Get(arrayIndex), client, bossIndex, teleportTarget, teleportMinRange, teleportPos))
+			{
+				foundArea = true;
+				break;
+			}
 
-				// Check visibility.
-				if (IsPointVisibleToAPlayer(areaSpawnPoint, false, false) && !SF_IsBoxingMap() && !SF_IsRaidMap() && !SF_IsProxyMap() && !SF_BossesChaseEndlessly())
-				{
-					#if defined DEBUG
-					SendDebugMessageToPlayers(DEBUG_BOSS_PROXIES, 0, "[PROXIES] Boss %d could not spawn proxy %d because a player sees the spawn position!", bossIndex, client);
-					#endif
-					continue;
-				}
-
-				bool tooNear = false;
-
-				// Check minimum range with players.
-				for (int teleportClient = 1; teleportClient <= MaxClients; teleportClient++)
-				{
-					if (!IsClientInGame(teleportClient) ||
-						!IsPlayerAlive(teleportClient) ||
-						g_PlayerEliminated[teleportClient] ||
-						IsClientInGhostMode(teleportClient) ||
-						DidClientEscape(teleportClient))
-					{
-						continue;
-					}
-
-					float tempPos[3];
-					GetClientAbsOrigin(teleportClient, tempPos);
-
-					if (GetVectorSquareMagnitude(areaSpawnPoint, tempPos) <= SquareFloat(g_SlenderProxyTeleportMinRange[bossIndex][difficulty]))
-					{
-						#if defined DEBUG
-						SendDebugMessageToPlayers(DEBUG_BOSS_PROXIES, 0, "[PROXIES] Boss %d could not spawn proxy %d because player %d is too close!", bossIndex, client, teleportClient);
-						#endif
-						tooNear = true;
-						break;
-					}
-				}
-
-				if (tooNear)
-				{
-					continue;	// This area is not compatible.
-				}
-
-				// Check travel distance and put in the appropriate arrays.
-				float dist = view_as<float>(areaArray.Get(i2, 1));
-				if (dist > rangeSectionMin && dist < rangeSectionMax)
-				{
-					int index = -1;
-					ArrayList targetAreaArray = null;
-
-					switch (i)
-					{
-						case 1:
-						{
-							index = areaArrayClose.Push(area);
-							targetAreaArray = areaArrayClose;
-						}
-						case 2:
-						{
-							index = areaArrayAverage.Push(area);
-							targetAreaArray = areaArrayAverage;
-						}
-						case 3:
-						{
-							index = areaArrayFar.Push(area);
-							targetAreaArray = areaArrayFar;
-						}
-					}
-
-					if (targetAreaArray != null && index != -1)
-					{
-						targetAreaArray.Set(index, areaSpawnPoint[0], 1);
-						targetAreaArray.Set(index, areaSpawnPoint[1], 2);
-						targetAreaArray.Set(index, areaSpawnPoint[2], 3);
-					}
-				}
+			areas.Erase(arrayIndex);
+			sectionCount--;
+			tries++;
+			while (tries >= PROXY_AREA_TRIES && sectionCount > 0)
+			{
+				// Enough traces for one frame: the rest of this section is left out.
+				sectionCount--;
+				areas.Erase(sectionCount);
 			}
 		}
 
-		delete areaArray;
-
-		int arrayIndex = -1;
-
-		if (areaArrayClose.Length)
+		if (ownAreas)
 		{
-			arrayIndex = GetRandomInt(0, areaArrayClose.Length - 1);
-			teleportAreaIndex = areaArrayClose.Get(arrayIndex);
-			teleportPos[0] = view_as<float>(areaArrayClose.Get(arrayIndex, 1));
-			teleportPos[1] = view_as<float>(areaArrayClose.Get(arrayIndex, 2));
-			teleportPos[2] = view_as<float>(areaArrayClose.Get(arrayIndex, 3));
+			delete areas;
 		}
-		else if (areaArrayAverage.Length)
-		{
-			arrayIndex = GetRandomInt(0, areaArrayAverage.Length - 1);
-			teleportAreaIndex = areaArrayAverage.Get(arrayIndex);
-			teleportPos[0] = view_as<float>(areaArrayAverage.Get(arrayIndex, 1));
-			teleportPos[1] = view_as<float>(areaArrayAverage.Get(arrayIndex, 2));
-			teleportPos[2] = view_as<float>(areaArrayAverage.Get(arrayIndex, 3));
-		}
-		else if (areaArrayFar.Length)
-		{
-			arrayIndex = GetRandomInt(0, areaArrayFar.Length - 1);
-			teleportAreaIndex = areaArrayFar.Get(arrayIndex);
-			teleportPos[0] = view_as<float>(areaArrayFar.Get(arrayIndex, 1));
-			teleportPos[1] = view_as<float>(areaArrayFar.Get(arrayIndex, 2));
-			teleportPos[2] = view_as<float>(areaArrayFar.Get(arrayIndex, 3));
-		}
-		delete areaArrayClose;
-		delete areaArrayAverage;
-		delete areaArrayFar;
 	}
 
-	if (teleportAreaIndex == -1)
+	if (!foundArea)
 	{
 		#if defined DEBUG
 		SendDebugMessageToPlayers(DEBUG_BOSS_PROXIES, 0, "[PROXIES] Boss %d could not find any areas to place proxy %d!", bossIndex, client);

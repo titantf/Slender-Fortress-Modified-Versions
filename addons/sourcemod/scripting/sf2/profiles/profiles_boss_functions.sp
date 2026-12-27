@@ -1743,13 +1743,13 @@ float GetBossProfileProxySpawnCooldownMax(const char[] profile, int difficulty)
 float GetBossProfileProxyTeleportRangeMin(const char[] profile, int difficulty)
 {
 	g_BossProfileData.GetArray(profile, g_CachedProfileData, sizeof(g_CachedProfileData));
-	return g_CachedProfileData.TeleportRangeMin[difficulty];
+	return g_CachedProfileData.ProxyTeleportRangeMin[difficulty];
 }
 
 float GetBossProfileProxyTeleportRangeMax(const char[] profile, int difficulty)
 {
 	g_BossProfileData.GetArray(profile, g_CachedProfileData, sizeof(g_CachedProfileData));
-	return g_CachedProfileData.TeleportRangeMax[difficulty];
+	return g_CachedProfileData.ProxyTeleportRangeMax[difficulty];
 }
 
 int GetBossProfileMaxProxies(const char[] profile, int difficulty)

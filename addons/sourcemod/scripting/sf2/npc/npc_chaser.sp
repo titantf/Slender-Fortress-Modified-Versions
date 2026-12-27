@@ -2279,7 +2279,7 @@ SF2_BasePlayer NPCChaserGetClosestPlayer(int slender)
 	for (int i = 1; i <= MaxClients; i++)
 	{
 		SF2_BasePlayer client = SF2_BasePlayer(i);
-		if (!client.IsValid || client.IsInGhostMode || client.IsProxy || !client.IsAlive || client.IsEliminated)
+		if (!client.IsValid || client.IsInGhostMode || client.IsProxy || !client.IsAlive || client.IsEliminated || client.HasEscaped)
 		{
 			continue;
 		}
@@ -2292,7 +2292,7 @@ SF2_BasePlayer NPCChaserGetClosestPlayer(int slender)
 		if (distance < SquareFloat(searchRadius))
 		{
 			closestTarget = client;
-			searchRadius = distance;
+			searchRadius = SquareRoot(distance);
 		}
 	}
 

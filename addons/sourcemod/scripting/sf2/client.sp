@@ -199,7 +199,8 @@ Action Hook_HealthKitOnTouch(int healthKit, int client)
 			}
 			else
 			{
-				if (!g_ClassCanPickUpHealth[classToInt])
+				// A rule for the round only: not for who waits or escaped, as in the PvP arena.
+				if (!g_ClassCanPickUpHealth[classToInt] && !DidClientEscape(client) && (!g_PlayerEliminated[client] || g_PlayerProxy[client]))
 				{
 					return Plugin_Handled;
 				}

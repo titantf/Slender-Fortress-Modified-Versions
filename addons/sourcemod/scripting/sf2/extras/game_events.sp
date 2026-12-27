@@ -1565,7 +1565,8 @@ Action Event_PlayerDeath(Event event, const char[] name, bool dB)
 					g_PlayerFullyDied1Up[client] = true;
 					g_PlayerSwitchBlueTimer[client] = CreateTimer(0.5, Timer_PlayerSwitchToBlue, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 				}
-				if (g_PlayerPreferences[client].PlayerPreference_GhostModeToggleState == 2)
+				// A player who comes back in the round is not a ghost.
+				if (g_PlayerEliminated[client] && g_PlayerPreferences[client].PlayerPreference_GhostModeToggleState == 2)
 				{
 					CreateTimer(0.25, Timer_ToggleGhostModeCommand, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 				}

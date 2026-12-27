@@ -1643,13 +1643,14 @@ static Action Timer_GlobalGameFrame(Handle timer)
 				SortADTArray(proxyCandidates, Sort_Random, Sort_Integer);
 
 				float destinationPos[3];
+				ArrayList proxyAreas = new ArrayList(2); // The proxies of this frame share one search.
 
 				for (int num = 0; num < spawnNum && num < availableProxies; num++)
 				{
 					int client = proxyCandidates.Get(num);
 					int spawnPointEnt = -1;
 
-					if (!SpawnProxy(client, bossIndex, destinationPos, spawnPointEnt))
+					if (!SpawnProxy(client, bossIndex, destinationPos, spawnPointEnt, proxyAreas))
 					{
 						break;
 					}
@@ -1663,6 +1664,7 @@ static Action Timer_GlobalGameFrame(Handle timer)
 						if (!IsRoundEnding() && !IsRoundInWarmup() && !IsRoundInIntro()) DisplayProxyAskMenu(client, NPCGetUniqueID(bossIndex), destinationPos, spawnPointEnt);
 					}
 				}
+				delete proxyAreas;
 				// Set the cooldown time!
 				if (cooldown)
 				{
@@ -2754,31 +2756,25 @@ Action Hook_NormalSound(int clients[64], int &numClients, char sample[PLATFORM_M
 		}
 	}
 
-	for (int i = 0; i < numClients; i++)
+	// Single Player special round: survivors do not hear each other. Take only them out of the list,
+	// so ghosts, escaped players and the source itself still hear the sound.
+	if (g_IsSpecialRound && SF_SpecialRound(SPECIALROUND_SINGLEPLAYER) && client.IsValid && !client.IsEliminated && !client.HasEscaped)
 	{
-		SF2_BasePlayer player = SF2_BasePlayer(clients[i]);
-		if (player.IsValid && player.IsAlive && !player.IsInGhostMode)
+		int hearing = 0;
+		for (int i = 0; i < numClients; i++)
 		{
-			bool canHearSound = true;
-
-			if (client.IsValid && client != player)
+			SF2_BasePlayer player = SF2_BasePlayer(clients[i]);
+			if (player != client && player.IsValid && player.IsAlive && !player.IsInGhostMode && !player.IsEliminated && !player.HasEscaped)
 			{
-				if (!player.IsEliminated)
-				{
-					if (g_IsSpecialRound && SF_SpecialRound(SPECIALROUND_SINGLEPLAYER))
-					{
-						if (!client.IsEliminated && !client.HasEscaped)
-						{
-							canHearSound = false;
-						}
-					}
-				}
+				continue;
 			}
+			clients[hearing++] = clients[i];
+		}
 
-			if (!canHearSound)
-			{
-				return Plugin_Stop;
-			}
+		if (hearing != numClients)
+		{
+			numClients = hearing;
+			return (hearing > 0) ? Plugin_Changed : Plugin_Stop;
 		}
 	}
 
@@ -3351,6 +3347,11 @@ static void GiveRandomPageReward(int player)
 					EmitSoundToClient(player, LOSE_SPRINT_ROLL, player, SNDCHAN_AUTO, SNDLEVEL_SCREAMING);
 					ClientStopSprint(player);
 					g_PlayerSprintPoints[player] = 0;
+					if (g_PlayerSprintTimer[player] == null)
+					{
+						// A player who was not sprinting has no recharge timer at full stamina.
+						ClientSprintTimer(player, true);
+					}
 				}
 				case 17:
 				{
@@ -3453,13 +3454,15 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 			}
 		}
 	}
+	// The loop writes g_PlayerLastButtons while +attack2 is held, so compare with the buttons of the last command.
+	int lastButtons = g_PlayerLastButtons[client];
 	for (int i = 0; i < MAX_BUTTONS; i++)
 	{
 		int button = (1 << i);
 
 		if ((buttons & button))
 		{
-			if (!(g_PlayerLastButtons[client] & button))
+			if (!(lastButtons & button))
 			{
 				AFK_SetTime(client);
 				ClientOnButtonPress(client, button);
@@ -3508,7 +3511,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 				}
 			}
 		}
-		else if ((g_PlayerLastButtons[client] & button))
+		else if ((lastButtons & button))
 		{
 			ClientOnButtonRelease(client, button);
 		}
@@ -6823,7 +6826,7 @@ static Action Timer_RoundTime(Handle timer)
 
 		for (int i = 1; i <= MaxClients; i++)
 		{
-			if (!IsClientInGame(i) || !IsPlayerAlive(i) || g_PlayerEliminated[i] || IsClientInGhostMode(i))
+			if (!IsClientInGame(i) || !IsPlayerAlive(i) || g_PlayerEliminated[i] || IsClientInGhostMode(i) || DidClientEscape(i))
 			{
 				continue;
 			}
@@ -6958,7 +6961,7 @@ static Action Timer_RoundTimeEscape(Handle timer)
 				int alivePlayer = 0;
 				for (int client = 1; client <= MaxClients; client++)
 				{
-					if (IsClientInGame(client) && IsPlayerAlive(client) && !g_PlayerEliminated[client])
+					if (IsClientInGame(client) && IsPlayerAlive(client) && !g_PlayerEliminated[client] && !DidClientEscape(client))
 					{
 						alivePlayer++;
 					}
