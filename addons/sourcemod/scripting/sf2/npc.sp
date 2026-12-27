@@ -326,6 +326,13 @@ void NPCRemove(int npcIndex)
 
 	RemoveProfile(npcIndex);
 }
+// The boss this one is a copy of, or -1. g_SlenderCopyMaster has the boss index, not the unique ID.
+int NPCGetCopyMaster(int npcIndex)
+{
+	int master = g_SlenderCopyMaster[npcIndex];
+	return master != -1 && NPCGetUniqueID(master) != -1 ? master : -1;
+}
+
 void NPCStopMusic()
 {
 	//Stop the music timer
@@ -524,6 +531,7 @@ void CheckIfMusicValid()
 					}
 					if (currentMusicTrack[0] != '\0')
 					{
+						delete timerMusic;
 						timerMusic = CreateTimer(NPCGetSoundMusicLoop(i, difficulty),BossMusic,i,TIMER_FLAG_NO_MAPCHANGE);
 						StopSound(client, MUSIC_CHAN, currentMusicTrack);
 						ClientChaseMusicReset(client);
@@ -922,6 +930,11 @@ void GetBossMusic(char[] buffer,int bufferLen)
 }
 static Action BossMusic(Handle timer,any bossIndex)
 {
+	if (timer != timerMusic)
+	{
+		return Plugin_Stop;
+	}
+
 	int difficulty = g_DifficultyConVar.IntValue;
 	float time = NPCGetSoundMusicLoop(bossIndex, difficulty);
 	if (time > 0.0 && (g_NpcAllowMusicOnDifficulty[bossIndex] & difficulty))
@@ -1719,6 +1732,7 @@ bool SelectProfile(SF2NPC_BaseNPC Npc, const char[] profile,int additionalBossFl
 
 	g_SlenderCopyMaster[Npc.Index] = -1;
 	g_SlenderCompanionMaster[Npc.Index] = -1;
+	g_NpcAllowMusicOnDifficulty[Npc.Index] = 0;
 
 	for (int difficulty = 0; difficulty < Difficulty_Max; difficulty++)
 	{
@@ -2610,6 +2624,12 @@ void RemoveProfile(int bossIndex)
 			continue;
 		}
 
+		// My companions stay, but the next boss with my index is not their master.
+		if (g_SlenderCompanionMaster[i] == bossIndex)
+		{
+			g_SlenderCompanionMaster[i] = -1;
+		}
+
 		if (g_SlenderCopyMaster[i] == bossIndex)
 		{
 			LogMessage("Removed boss index %d because it is a copy of boss index %d", i, bossIndex);
@@ -2657,6 +2677,7 @@ void RemoveProfile(int bossIndex)
 
 	g_SlenderCopyMaster[bossIndex] = -1;
 	g_SlenderCompanionMaster[bossIndex] = -1;
+	g_NpcAllowMusicOnDifficulty[bossIndex] = 0;
 	g_NpcUniqueID[bossIndex] = -1;
 	g_SlenderEnt[bossIndex] = INVALID_ENT_REFERENCE;
 	g_SlenderAttackTimer[bossIndex] = null;
@@ -4413,7 +4434,8 @@ static Action Timer_SlenderTeleportThink(Handle timer, any bossIndex)
 								{
 									if (bossCheck == bossIndex ||
 										NPCGetUniqueID(bossCheck) == -1 ||
-										(g_SlenderCopyMaster[bossIndex] != bossCheck && g_SlenderCopyMaster[bossIndex] != g_SlenderCopyMaster[bossCheck]))
+										(g_SlenderCopyMaster[bossIndex] != bossCheck && g_SlenderCopyMaster[bossCheck] != bossIndex &&
+										(g_SlenderCopyMaster[bossIndex] == -1 || g_SlenderCopyMaster[bossIndex] != g_SlenderCopyMaster[bossCheck])))
 									{
 										continue;
 									}

@@ -824,6 +824,30 @@ void ClientProcessStaticShake(int client)
 	}
 }
 
+// Where the boss that gives the static stands: the nearest of it and its copies.
+static bool GetStaticBossPos(int staticBoss, const float myPos[3], float buffer[3])
+{
+	bool found;
+	float bestDist;
+	for (int i = 0; i < MAX_BOSSES; i++)
+	{
+		float bossPos[3];
+		if (staticBoss == -1 || (i != staticBoss && NPCGetCopyMaster(i) != staticBoss) || !SlenderGetAbsOrigin(i, bossPos))
+		{
+			continue;
+		}
+
+		float dist = GetVectorSquareMagnitude(myPos, bossPos);
+		if (!found || dist < bestDist)
+		{
+			found = true;
+			bestDist = dist;
+			buffer = bossPos;
+		}
+	}
+	return found;
+}
+
 void ClientProcessVisibility(int client)
 {
 	if (!IsClientInGame(client) || !IsPlayerAlive(client))
@@ -886,8 +910,6 @@ void ClientProcessVisibility(int client)
 		{
 			if (boss && boss != INVALID_ENT_REFERENCE)
 			{
-				int copyMaster = NPCGetFromUniqueID(g_SlenderCopyMaster[i]);
-
 				if (!IsPointVisibleToPlayer(client, slenderEyePos, true, SlenderUsesBlink(i)))
 				{
 					g_PlayerSeesSlender[client][i] = IsPointVisibleToPlayer(client, slenderOBBCenterPos, true, SlenderUsesBlink(i));
@@ -903,14 +925,7 @@ void ClientProcessVisibility(int client)
 					if ((NPCGetFlags(i) & SFF_STATICONLOOK) &&
 						g_PlayerSeesSlender[client][i])
 					{
-						if (copyMaster != -1)
-						{
-							g_PlayerStaticMode[client][copyMaster] = Static_Increase;
-						}
-						else
-						{
-							g_PlayerStaticMode[client][i] = Static_Increase;
-						}
+						g_PlayerStaticMode[client][i] = Static_Increase;
 					}
 					else if ((NPCGetFlags(i) & SFF_STATICONRADIUS) &&
 						GetVectorSquareMagnitude(myPos, slenderPos) <= SquareFloat(g_SlenderStaticRadius[i][difficulty]))
@@ -923,14 +938,7 @@ void ClientProcessVisibility(int client)
 
 						if (noObstacles)
 						{
-							if (copyMaster != -1)
-							{
-								g_PlayerStaticMode[client][copyMaster] = Static_Increase;
-							}
-							else
-							{
-								g_PlayerStaticMode[client][i] = Static_Increase;
-							}
+							g_PlayerStaticMode[client][i] = Static_Increase;
 						}
 					}
 				}
@@ -938,12 +946,18 @@ void ClientProcessVisibility(int client)
 				// Process death cam sequence with static
 				if (g_PlayerStaticAmount[client] >= 1.0)
 				{
-					ClientStartDeathCam(client, NPCGetFromUniqueID(g_PlayerStaticMaster[client]), slenderPos, true);
+					int staticBoss = NPCGetFromUniqueID(g_PlayerStaticMaster[client]);
+					float staticPos[3];
+					if (!GetStaticBossPos(staticBoss, myPos, staticPos))
+					{
+						staticPos = slenderPos;
+					}
+					ClientStartDeathCam(client, staticBoss, staticPos, true);
 				}
 			}
 		}
 
-		int master = NPCGetFromUniqueID(g_SlenderCopyMaster[i]);
+		int master = NPCGetCopyMaster(i);
 		if (master == -1)
 		{
 			master = i;
@@ -1126,45 +1140,27 @@ void ClientProcessVisibility(int client)
 	// Initialize static timers.
 	int bossLastStatic = NPCGetFromUniqueID(g_PlayerStaticMaster[client]);
 	int bossNewStatic = -1;
-	if (bossLastStatic != -1 && g_PlayerStaticMode[client][bossLastStatic] == Static_Increase)
-	{
-		bossNewStatic = bossLastStatic;
-	}
 
 	for (int i = 0; i < MAX_BOSSES; i++)
 	{
-		int staticMode = g_PlayerStaticMode[client][i];
-
 		// Determine new static rates.
-		if (staticMode != Static_Increase)
+		if (g_PlayerStaticMode[client][i] != Static_Increase)
 		{
 			continue;
 		}
 
-		if (bossLastStatic == -1 ||
-			g_PlayerStaticMode[client][bossLastStatic] != Static_Increase)
+		// A copy counts as its master.
+		int master = NPCGetCopyMaster(i);
+		bossNewStatic = master != -1 ? master : i;
+
+		// The last master stays for as long as it or one of its copies raises the static.
+		if (bossNewStatic == bossLastStatic)
 		{
-			bossNewStatic = i;
+			break;
 		}
 	}
 
-	if (bossNewStatic != -1)
-	{
-		int copyMaster = NPCGetFromUniqueID(g_SlenderCopyMaster[bossNewStatic]);
-		if (copyMaster != -1)
-		{
-			bossNewStatic = copyMaster;
-			g_PlayerStaticMaster[client] = NPCGetUniqueID(copyMaster);
-		}
-		else
-		{
-			g_PlayerStaticMaster[client] = NPCGetUniqueID(bossNewStatic);
-		}
-	}
-	else
-	{
-		g_PlayerStaticMaster[client] = -1;
-	}
+	g_PlayerStaticMaster[client] = bossNewStatic != -1 ? NPCGetUniqueID(bossNewStatic) : -1;
 
 	if (bossNewStatic != bossLastStatic)
 	{
@@ -3209,7 +3205,7 @@ static void ClientPerformSightSound(int client,int bossIndex)
 		return;
 	}
 
-	int master = NPCGetFromUniqueID(g_SlenderCopyMaster[bossIndex]);
+	int master = NPCGetCopyMaster(bossIndex);
 	if (master == -1)
 	{
 		master = bossIndex;

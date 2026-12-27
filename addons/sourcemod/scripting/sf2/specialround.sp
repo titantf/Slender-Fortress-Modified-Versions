@@ -1044,9 +1044,9 @@ void SpecialRoundStart()
 		{
 			char buffer[SF2_MAX_PROFILE_NAME_LENGTH];
 			int tripleBosses=0;
+			NPCStopMusic();
 			for (int i = 0; i < MAX_BOSSES; i++)
 			{
-				NPCStopMusic();
 				SF2NPC_BaseNPC Npc = view_as<SF2NPC_BaseNPC>(i);
 				if (!Npc.IsValid())
 				{
