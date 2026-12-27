@@ -103,6 +103,21 @@ void SendDebugMessageToPlayer(int client,int debugFlags,int type, const char[] m
 
 void SendDebugMessageToPlayers(int debugFlags,int type, const char[] message, any ...)
 {
+	// Called for every entity: write the text only when somebody asked for it.
+	bool wanted = false;
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		if (g_PlayerDebugFlags[i] & debugFlags)
+		{
+			wanted = true;
+			break;
+		}
+	}
+	if (!wanted)
+	{
+		return;
+	}
+
 	char msg[1024];
 	VFormat(msg, sizeof(msg), message, 4);
 

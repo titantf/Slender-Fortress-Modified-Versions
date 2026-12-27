@@ -143,6 +143,8 @@ KeyValues g_SpecialRoundsConfig;
 KeyValues g_ClassStatsConfig;
 
 ArrayList g_PageMusicRanges;
+
+static ArrayList g_GlowRefs; // each tf_glow on the map, for OnEntityDestroyed
 int g_PageMusicActiveIndex[MAXTF2PLAYERS] = { -1, ... };
 
 int g_SlenderModel[MAX_BOSSES] = { INVALID_ENT_REFERENCE, ... };
@@ -992,6 +994,17 @@ static void StartPlugin()
 	}
 
 	g_Enabled = true;
+
+	if (g_GlowRefs == null)
+	{
+		g_GlowRefs = new ArrayList();
+	}
+	g_GlowRefs.Clear();
+	int glow = -1;
+	while ((glow = FindEntityByClassname(glow, "tf_glow")) != -1)
+	{
+		g_GlowRefs.Push(EntIndexToEntRef(glow));
+	}
 
 	InitializeLogging();
 
@@ -2340,6 +2353,10 @@ public void OnEntityCreated(int ent, const char[] classname)
 	{
 		RemoveEntity(ent);
 	}
+	else if (strcmp(classname, "tf_glow") == 0)
+	{
+		g_GlowRefs.Push(EntIndexToEntRef(ent));
+	}
 	PvP_OnEntityCreated(ent, classname);
 }
 
@@ -2388,11 +2405,17 @@ public void OnEntityDestroyed(int ent)
 		return;
 	}
 
-	SF2NPC_BaseNPC Npc = SF2NPC_BaseNPC(NPCGetFromEntIndex(ent));
-	if (Npc != SF2_INVALID_NPC)
+	// A round start removes hundreds of entities in one frame. So compare the references here: NPCGetFromEntIndex
+	// asks the game about each boss slot, and a search for tf_glow walks the whole entity list.
+	int ref = EntIndexToEntRef(ent);
+	for (int i = 0; i < MAX_BOSSES; i++)
 	{
-		Npc.UnSpawn();
-		return;
+		if (g_SlenderEnt[i] == ref)
+		{
+			SF2NPC_BaseNPC Npc = SF2NPC_BaseNPC(i);
+			Npc.UnSpawn();
+			return;
+		}
 	}
 
 	char classname[64];
@@ -2414,9 +2437,18 @@ public void OnEntityDestroyed(int ent)
 	}
 
 	// For whatever reason something is refusing to remove a glow entity, this fixes that. I'd rather have this than having crashes.
-	int glow = INVALID_ENT_REFERENCE;
-	while ((glow = FindEntityByClassname(glow, "tf_glow")) != -1)
+	for (int i = g_GlowRefs.Length - 1; i >= 0; i--)
 	{
+		if (i >= g_GlowRefs.Length)
+		{
+			continue; // RemoveEntity below comes back in here, which can shorten the list
+		}
+		int glow = EntRefToEntIndex(g_GlowRefs.Get(i));
+		if (glow == INVALID_ENT_REFERENCE)
+		{
+			g_GlowRefs.Erase(i);
+			continue;
+		}
 		if (GetEntPropEnt(glow, Prop_Data, "m_hOwnerEntity") == ent ||
 			GetEntPropEnt(glow, Prop_Send, "moveparent") == ent || GetEntPropEnt(glow, Prop_Send, "m_hTarget") == ent)
 		{

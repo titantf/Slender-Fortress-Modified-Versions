@@ -326,6 +326,11 @@ void PvP_OnEntityCreated(int ent, const char[] classname)
 	#if defined DEBUG
 	SendDebugMessageToPlayers(DEBUG_ENTITIES,0,"\x083EFF3EFF+ %i(%s)",ent,classname);
 	#endif
+	// Every class below starts with this.
+	if (strncmp(classname, "tf_projectile_", 14, false) != 0)
+	{
+		return;
+	}
 	for (int i = 0; i < sizeof(g_PvPProjectileClasses); i++)
 	{
 		if (strcmp(classname, g_PvPProjectileClasses[i], false) == 0)
