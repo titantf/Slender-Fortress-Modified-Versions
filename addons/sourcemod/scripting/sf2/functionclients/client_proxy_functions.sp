@@ -152,6 +152,10 @@ Action Timer_ClientForceProxy(Handle timer, any userid)
 			NPCGetProfile(bossIndex, profile, sizeof(profile));
 
 			int maxProxies = g_SlenderMaxProxies[bossIndex][difficulty];
+			if (g_InProxySurvivalRageMode)
+			{
+				maxProxies += 5; // as where the players are asked (titantf/titan#3163)
+			}
 			int numProxies = 0;
 
 			for (int i = 1; i <= MaxClients; i++)
@@ -244,6 +248,10 @@ int Menu_ProxyAsk(Handle menu, MenuAction action,int param1,int param2)
 					NPCGetProfile(bossIndex, profile, sizeof(profile));
 
 					int maxProxies = g_SlenderMaxProxies[bossIndex][difficulty];
+					if (g_InProxySurvivalRageMode)
+					{
+						maxProxies += 5;
+					}
 					int numProxies;
 
 					for (int client = 1; client <= MaxClients; client++)

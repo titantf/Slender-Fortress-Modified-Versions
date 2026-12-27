@@ -3639,11 +3639,12 @@ public void OnClientPutInServer(int client)
 
 	g_PlayerEscaped[client] = false;
 	g_PlayerEliminated[client] = true;
+	g_PlayerPlaying[client] = false; // of the player before in this slot (titantf/titan#3161)
 	g_PlayerChoseTeam[client] = false;
 	g_PlayerPlayedSpecialRound[client] = true;
 	g_PlayerPlayedNewBossRound[client] = true;
 
-	g_PlayerPreferences[client].PlayerPreference_PvPAutoSpawn = false;
+	// Not PvPAutoSpawn: the cookies may be here already. OnClientDisconnect resets it (titantf/titan#3162).
 	g_PlayerPreferences[client].PlayerPreference_ProjectedFlashlight = false;
 
 	g_PlayerPageCount[client] = 0;
@@ -3822,6 +3823,7 @@ public void OnClientDisconnect(int client)
 	g_PlayerPreferences[client].PlayerPreference_GroupOutline = true;
 	g_PlayerPreferences[client].PlayerPreference_ProxyShowMessage = g_PlayerProxyAskConVar.BoolValue;
 	g_PlayerPreferences[client].PlayerPreference_PvPSpawnProtection = true;
+	g_PlayerPreferences[client].PlayerPreference_PvPAutoSpawn = false;
 	g_PlayerPreferences[client].PlayerPreference_ViewBobbing = g_PlayerViewbobEnabledConVar.BoolValue;
 	g_PlayerPreferences[client].PlayerPreference_LegacyHud = g_DefaultLegacyHudConVar.BoolValue;
 
