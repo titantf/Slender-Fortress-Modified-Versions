@@ -3289,7 +3289,7 @@ static void GiveRandomPageReward(int player)
 
 	g_PlayerGettingPageReward[player] = false;
 
-	int effect = GetRandomInt(0, 11);
+	int effect = GetRandomInt(0, 12); // 0 does nothing
 	switch (effect)
 	{
 		case 1:

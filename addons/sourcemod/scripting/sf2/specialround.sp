@@ -1357,7 +1357,8 @@ static Action Timer_SpecialRoundVoteLoop(Handle timer)
 	{
 		return Plugin_Stop;
 	}
-	if (GetRoundState() != SF2RoundState_Escape && GetRoundState() != SF2RoundState_Active && GetRoundState() != SF2RoundState_Intro)
+	// The grace period too: the round is picked then (titantf/titan#3136).
+	if (GetRoundState() != SF2RoundState_Grace && GetRoundState() != SF2RoundState_Escape && GetRoundState() != SF2RoundState_Active && GetRoundState() != SF2RoundState_Intro)
 	{
 		return Plugin_Stop;
 	}
@@ -1679,6 +1680,7 @@ void SpecialRound_RoundEnd()
 {
 	g_Started = false;
 	doublerouletteCount = 0;
+	g_SpecialRoundTimer = null; // a roulette that still spins must not pick a round now (titantf/titan#3135)
 	SF_RemoveAllSpecialRound();
 }
 
