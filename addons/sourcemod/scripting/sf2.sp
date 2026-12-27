@@ -1130,6 +1130,11 @@ static void StartPlugin()
 			continue;
 		}
 		OnClientPutInServer(i);
+		// SourceMod tells this once per player: a plugin that loads later has to ask for the saved points and settings.
+		if (AreClientCookiesCached(i))
+		{
+			OnClientCookiesCached(i);
+		}
 	}
 
 	// Loaded in the middle of a round: the bosses, pages and state of it are gone, and a game is only set up at a
@@ -6816,6 +6821,8 @@ static Action Timer_RoundGrace(Handle timer)
 	}
 
 	SetRoundState(SF2RoundState_Active);
+	// The last player may have left during the intro or the grace time, with nobody in the queue.
+	CheckRoundWinConditions();
 	return Plugin_Stop;
 }
 
