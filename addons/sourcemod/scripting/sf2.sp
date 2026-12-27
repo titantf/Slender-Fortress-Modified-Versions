@@ -626,6 +626,7 @@ char currentMusicTrack[PLATFORM_MAX_PATH], currentMusicTrackNormal[PLATFORM_MAX_
 int g_RoundWarmupRoundCount = 0;
 
 bool g_RoundWaitingForPlayers = false;
+bool g_RoundFillPending = false; // A new round waits one tick before its players come in.
 
 // Special round variables.
 bool g_IsSpecialRound = false;
@@ -1095,6 +1096,7 @@ static void StartPlugin()
 
 	// Reset global round vars.
 	g_RoundCount = 0;
+	g_RoundFillPending = false;
 	g_RoundEndCount = 0;
 	g_RoundActiveCount = 0;
 	g_RoundState = SF2RoundState_Invalid;
@@ -8337,6 +8339,34 @@ void InitializeNewGame()
 
 	SelectStartingBossesForRound();
 
+	// The game cleaned the map and respawned everybody in this tick. The players of the round come in on the next one, so
+	// that the server does not do both in one long frame.
+	g_RoundFillPending = true;
+	RequestFrame(Frame_FillNewGame, g_RoundCount);
+
+	#if defined DEBUG
+	if (g_DebugDetailConVar.IntValue > 0) DebugMessage("END InitializeNewGame()");
+	#endif
+}
+
+static void Frame_FillNewGame(int roundCount)
+{
+	if (!g_RoundFillPending || roundCount != g_RoundCount)
+	{
+		return; // The map changed, or a newer round started and brings its own players in.
+	}
+	g_RoundFillPending = false;
+	if (!g_Enabled)
+	{
+		return;
+	}
+
+	bool wasRed[MAXTF2PLAYERS];
+	for (int i = 1; i <= MaxClients; i++)
+	{
+		wasRed[i] = IsClientInGame(i) && GetClientTeam(i) == TFTeam_Red;
+	}
+
 	ForceInNextPlayersInQueue(GetMaxPlayersForRound());
 
 	// Respawn all players, if needed.
@@ -8346,9 +8376,10 @@ void InitializeNewGame()
 		{
 			if (!HandlePlayerTeam(i))
 			{
-				if (!g_PlayerEliminated[i])
+				if (!g_PlayerEliminated[i] && wasRed[i])
 				{
-					// Players currently in the "game" still have to be respawned.
+					// Players of the round who were on the team already still have to be respawned. The change of team
+					// respawned the others.
 					TF2_RespawnPlayer(i);
 				}
 			}
@@ -8420,10 +8451,6 @@ void InitializeNewGame()
 			}
 		}
 	}
-
-	#if defined DEBUG
-	if (g_DebugDetailConVar.IntValue > 0) DebugMessage("END InitializeNewGame()");
-	#endif
 }
 
 static Action Timer_PlayIntroMusicToPlayer(Handle timer, any userid)
@@ -8662,7 +8689,7 @@ static Action Timer_ActivateRoundFromIntro(Handle timer)
 
 void CheckRoundWinConditions()
 {
-	if (IsRoundInWarmup() || IsRoundEnding() || g_IgnoreRoundWinConditionsConVar.BoolValue)
+	if (IsRoundInWarmup() || IsRoundEnding() || g_RoundFillPending || g_IgnoreRoundWinConditionsConVar.BoolValue)
 	{
 		return;
 	}

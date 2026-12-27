@@ -24,6 +24,7 @@ shows every change.
 - The text for a player who is away goes out once a second, not on every tick, and not to bots.
 - At a round start the players' weapons change over some ticks, not all in one, and hooks on weapons stay in place, so the
   server no longer freezes for a moment.
+- A new round's players come in one tick after the game cleans the map, and each of them respawns once, not twice.
 - A boss that looks for a hidden spot takes out the spots it cannot use, so it appears when one is free. Its idle time
   after a spawn is the one of the round's difficulty.
 - Special rounds: MODified Bosses brings the Hyper Snatcher when no pack has an admin boss. Hard and Insane rounds keep
