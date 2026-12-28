@@ -1588,20 +1588,6 @@ void NPCChaserOnSelectProfile(int npcIndex, bool invincible)
 	GetChaserProfileCloakOnSound(profile, g_SlenderCloakOnSound[npcIndex], sizeof(g_SlenderCloakOnSound[]));
 	GetChaserProfileCloakOffSound(profile, g_SlenderCloakOffSound[npcIndex], sizeof(g_SlenderCloakOffSound[]));
 
-	float stunHealthPerPlayer = GetChaserProfileStunHealthPerPlayer(profile);
-	int count;
-	for (int client; client <= MaxClients; client++)
-	{
-		SF2_BasePlayer player = SF2_BasePlayer(client);
-		if (player.IsValid && player.IsEliminated)
-		{
-			count++;
-		}
-	}
-
-	stunHealthPerPlayer *= float(count);
-	g_NpcStunInitialHealth[npcIndex] += stunHealthPerPlayer;
-
 	g_NpcHasAlwaysLookAtTarget[npcIndex] = NPCHasAttribute(npcIndex, SF2Attribute_AlwaysLookAtTarget);
 	g_NpcHasAlwaysLookAtTargetWhileAttacking[npcIndex] = NPCHasAttribute(npcIndex, SF2Attribute_AlwaysLookAtTargetWhileAttacking);
 	g_NpcHasAlwaysLookAtTargetWhileChasing[npcIndex] = NPCHasAttribute(npcIndex, SF2Attribute_AlwaysLookAtTargetWhileChasing);

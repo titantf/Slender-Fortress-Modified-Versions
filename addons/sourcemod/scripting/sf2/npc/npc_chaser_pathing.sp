@@ -1116,9 +1116,8 @@ void CBaseNPC_Jump(NextBotGroundLocomotion nextbotLocomotion, float startPos[3],
 	float flMaxSpeed = SquareFloat(650.0);
 	if (flJumpSpeed > flMaxSpeed)
 	{
-		jumpVel[0] *= (flMaxSpeed / flJumpSpeed);
-		jumpVel[1] *= (flMaxSpeed / flJumpSpeed);
-		jumpVel[2] *= (flMaxSpeed / flJumpSpeed);
+		// Both speeds are squared.
+		ScaleVector(jumpVel, SquareRoot(flMaxSpeed / flJumpSpeed));
 	}
 
 	nextbotLocomotion.Jump();

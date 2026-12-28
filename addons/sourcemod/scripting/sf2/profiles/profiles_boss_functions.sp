@@ -199,9 +199,10 @@ bool LoadBossProfile(KeyValues kv, const char[] profile, char[] loadFailReasonBu
 	profileData.BlinkStaticRate = kv.GetFloat("blink_static_rate_multiply", profileData.BlinkStaticRate);
 
 	profileData.DeathCam = !!kv.GetNum("death_cam", profileData.DeathCam);
+	// The scare sound plays on every catch, also without a death cam.
+	profileData.DeathCamScareSound = !!kv.GetNum("death_cam_play_scare_sound", profileData.DeathCamScareSound);
 	if (profileData.DeathCam)
 	{
-		profileData.DeathCamScareSound = !!kv.GetNum("death_cam_play_scare_sound", profileData.DeathCamScareSound);
 		profileData.PublicDeathCam = !!kv.GetNum("death_cam_public", profileData.PublicDeathCam);
 		if (profileData.PublicDeathCam)
 		{

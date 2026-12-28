@@ -594,7 +594,8 @@ Action Timer_SlenderBlinkBossThink(Handle timer, any entref)
 					}
 				}
 
-				if (dist <= SquareFloat(NPCGetInstantKillRadius(bossIndex)))
+				// Not through walls and floors, and not from a teleporter far away.
+				if (dist <= SquareFloat(NPCGetInstantKillRadius(bossIndex)) && target.CanSeeSlender(bossIndex, false, false, !attackWaiters))
 				{
 					if (NPCGetFlags(bossIndex) & SFF_FAKE)
 					{

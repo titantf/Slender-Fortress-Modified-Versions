@@ -3046,7 +3046,8 @@ void SpawnSlender(SF2NPC_BaseNPC Npc, const float pos[3])
 			}*/
 
 			//Stun Health
-			float maxHealth = NPCChaserGetStunInitialHealth(bossIndex);
+			// From the boss file, not from the last spawn: the players' health is added below.
+			float maxHealth = GetChaserProfileStunHealth(profile);
 			float health = 0.0;
 			for(int client=1; client<=MaxClients; client++)
 			{
