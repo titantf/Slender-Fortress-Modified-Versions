@@ -2248,6 +2248,12 @@ bool IsClientInDeathCam(int client)
 	return g_PlayerDeathCam[client];
 }
 
+// The scene of a hallucination: the player lives on after it.
+bool IsClientInFakeDeathCam(int client)
+{
+	return g_PlayerDeathCam[client] && g_PlayerDeathCamFake[client];
+}
+
 static Action Hook_DeathCamSetTransmit(int slender,int other)
 {
 	if (!g_Enabled)

@@ -32,6 +32,7 @@ shows every change.
   and 2Double adds a boxing boss on a boxing map.
 - MODified Bosses is not drawn in a round whose boss somebody chose (`sf2_boss_profile_override`): it would remove that boss.
 - A player caught by a hallucination goes back alive, also when the fake boss is gone before the camera ends.
+  They count as alive in the round while the camera runs.
 - The camping distance to a boss works in units, traps are counted anew each round, and the PvP entity search runs only
   while somebody is in PvP.
 - A player who is made a Proxy without being asked reads that they are one. An escaped player no longer reads "Escape!", and

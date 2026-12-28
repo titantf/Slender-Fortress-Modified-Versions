@@ -8805,9 +8805,11 @@ void CheckRoundWinConditions()
 			continue;
 		}
 		totalCount++;
+		// Who is caught by a hallucination lives on after the scene, so they still count (titantf/titan#4911).
+		bool dying = IsClientInDeathCam(i) && !IsClientInFakeDeathCam(i);
 		if (!SF_SpecialRound(SPECIALROUND_1UP))
 		{
-			if (!g_PlayerEliminated[i] && !IsClientInDeathCam(i))
+			if (!g_PlayerEliminated[i] && !dying)
 			{
 				aliveCount++;
 				if (DidClientEscape(i))
@@ -8820,7 +8822,7 @@ void CheckRoundWinConditions()
 		{
 			// Who has a life left comes back after the death scene.
 			bool lifeLeft = g_PlayerIn1UpCondition[i] && !g_PlayerDied1Up[i];
-			if (!g_PlayerEliminated[i] && (!IsClientInDeathCam(i) || lifeLeft) && !g_PlayerFullyDied1Up[i])
+			if (!g_PlayerEliminated[i] && (!dying || lifeLeft) && !g_PlayerFullyDied1Up[i])
 			{
 				aliveCount++;
 				if (DidClientEscape(i))
