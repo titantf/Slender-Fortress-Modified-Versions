@@ -7203,6 +7203,29 @@ static Action Timer_Fail(Handle timer)
 }
 
 /**
+ * The boss that the map names. One that no loaded pack has leaves the main boss of the map's config in place
+ * (titantf/titan#4343).
+ */
+static void SetMainBossOfMap(const char[] profile)
+{
+	if (profile[0] != '\0' && IsProfileValid(profile))
+	{
+		g_BossMainConVar.SetString(profile);
+	}
+}
+
+/**
+ * Whether the map or its config names a boss of its own, so not the usual main boss.
+ */
+static bool HasMapOwnBoss()
+{
+	char mainBoss[SF2_MAX_PROFILE_NAME_LENGTH], usual[SF2_MAX_PROFILE_NAME_LENGTH];
+	g_BossMainConVar.GetString(mainBoss, sizeof(mainBoss));
+	g_BossMainConVar.GetDefault(usual, sizeof(usual));
+	return strcmp(mainBoss, usual, false) != 0 && IsProfileValid(mainBoss);
+}
+
+/**
  *	Initialize pages and entities.
  */
 static void InitializeMapEntities()
@@ -7233,10 +7256,7 @@ static void InitializeMapEntities()
 
 		char bossName[SF2_MAX_PROFILE_NAME_LENGTH];
 		gamerules.GetBossName(bossName, sizeof(bossName));
-		if (bossName[0] != '\0')
-		{
-			g_BossMainConVar.SetString(bossName);
-		}
+		SetMainBossOfMap(bossName);
 
 		g_PageMax = gamerules.MaxPages;
 
@@ -7399,7 +7419,7 @@ static void InitializeMapEntities()
 			else if (!StrContains(targetName, "sf2_boss_override_", false))
 			{
 				ReplaceString(targetName, sizeof(targetName), "sf2_boss_override_", "", false);
-				g_BossMainConVar.SetString(targetName);
+				SetMainBossOfMap(targetName);
 
 				LogSF2Message("Found sf2_boss_override entity, set boss profile override to %s", targetName);
 			}
@@ -7900,7 +7920,8 @@ static ArrayList GetNewBossRoundProfileList()
 	SendDebugMessageToPlayers(DEBUG_ARRAYLIST, 0, "Clone array list %b has been created for bossList in GetNewBossRoundProfileList.", bossList);
 	#endif
 
-	if (bossList.Length > 0)
+	// With a new boss in every round there is no round left for the main boss, so he stays in the list (titantf/titan#4343).
+	if (bossList.Length > 0 && g_NewBossRoundIntervalConVar.IntValue > 1)
 	{
 		char mainBoss[SF2_MAX_PROFILE_NAME_LENGTH];
 		g_BossMainConVar.GetString(mainBoss, sizeof(mainBoss));
@@ -7972,6 +7993,12 @@ static void HandleNewBossRoundState()
 			g_NewBossRound = true;
 			forceNew = true;
 		}
+	}
+
+	// A map that is made for one boss starts with that boss (titantf/titan#4343).
+	if (g_RoundActiveCount == 1 && HasMapOwnBoss())
+	{
+		g_NewBossRound = false;
 	}
 
 	// Do boss round force override and reset it.
