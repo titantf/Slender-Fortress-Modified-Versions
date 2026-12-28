@@ -540,7 +540,8 @@ static ArrayList SpecialEnabledList()
 			AddSpecialRoundToList(SPECIALROUND_TRIPLEBOSSES, enabledRounds);
 		}
 
-		if (!SF_SpecialRound(SPECIALROUND_MODBOSSES) && !SF_IsRaidMap() && !SF_IsBoxingMap() && !SF_BossesChaseEndlessly() && !SF_IsProxyMap() && !SF_SpecialRound(SPECIALROUND_VOTE) && (GetSelectableAdminBossProfileList().Length > 0 || IsProfileValid(MOD_BOSS_DEFAULT)))
+		// It takes the boss of the round away, so not when somebody chose that boss (titantf/titan#4881).
+		if (!g_RoundBossChosen && !SF_SpecialRound(SPECIALROUND_MODBOSSES) && !SF_IsRaidMap() && !SF_IsBoxingMap() && !SF_BossesChaseEndlessly() && !SF_IsProxyMap() && !SF_SpecialRound(SPECIALROUND_VOTE) && (GetSelectableAdminBossProfileList().Length > 0 || IsProfileValid(MOD_BOSS_DEFAULT)))
 		{
 			AddSpecialRoundToList(SPECIALROUND_MODBOSSES, enabledRounds);
 		}

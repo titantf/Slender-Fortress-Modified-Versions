@@ -596,6 +596,7 @@ Handle g_RoundGraceTimer = null;
 Handle g_RoundTimer = null;
 Handle g_VoteTimer = null;
 static char g_RoundBossProfile[SF2_MAX_PROFILE_NAME_LENGTH];
+bool g_RoundBossChosen; // by an admin or a player's ticket (sf2_boss_profile_override), not on a boxing map
 static char g_RoundBoxingBossProfile[SF2_MAX_PROFILE_NAME_LENGTH];
 static bool g_RoundBoxingBossChosen; // by an admin or the map, not at random
 
@@ -8092,9 +8093,10 @@ static void SelectStartingBossesForRound()
 	char profileOverride[SF2_MAX_PROFILE_NAME_LENGTH];
 	g_BossProfileOverrideConVar.GetString(profileOverride, sizeof(profileOverride));
 
+	g_RoundBossChosen = !SF_IsBoxingMap() && profileOverride[0] != '\0' && IsProfileValid(profileOverride);
 	if (!SF_IsBoxingMap())
 	{
-		if (profileOverride[0] != '\0' && IsProfileValid(profileOverride))
+		if (g_RoundBossChosen)
 		{
 			// Pick the overridden boss.
 			strcopy(g_RoundBossProfile, sizeof(g_RoundBossProfile), profileOverride);

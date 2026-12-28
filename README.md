@@ -30,6 +30,7 @@ shows every change.
 - Special rounds: MODified Bosses brings the Hyper Snatcher when no pack has an admin boss. Hard and Insane rounds keep
   their difficulty when nobody votes. Double Players needs somebody who waits, Escape Tickets and Last Resort need an exit,
   and 2Double adds a boxing boss on a boxing map.
+- MODified Bosses is not drawn in a round whose boss somebody chose (`sf2_boss_profile_override`): it would remove that boss.
 - A player caught by a hallucination goes back alive, also when the fake boss is gone before the camera ends.
 - The camping distance to a boss works in units, traps are counted anew each round, and the PvP entity search runs only
   while somebody is in PvP.
