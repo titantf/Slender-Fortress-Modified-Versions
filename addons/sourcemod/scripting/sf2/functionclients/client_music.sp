@@ -496,6 +496,44 @@ void ClientUpdateMusicSystem(int client, bool initialize=false)
 			}
 		}
 
+		// Music with "repeat" in the boss file: the fade-in started it once, and a file without a loop in it has an end.
+		SF2BossProfileSoundInfo musicInfo;
+		char musicProfile[SF2_MAX_PROFILE_NAME_LENGTH];
+		if (inChase)
+		{
+			if (chasingBoss != -1 && chasingBoss == g_PlayerChaseMusicMaster[client])
+			{
+				NPCGetProfile(chasingBoss, musicProfile, sizeof(musicProfile));
+				GetChaserProfileChaseMusics(musicProfile, musicInfo);
+				ClientRepeatMusic(client, musicInfo.Repeat, g_PlayerChaseMusicString[client][chasingBoss], g_PlayerChaseMusicVolumes[client][chasingBoss]);
+			}
+		}
+		else if (inAlert)
+		{
+			if (alertBoss != -1 && alertBoss == g_PlayerAlertMusicMaster[client])
+			{
+				NPCGetProfile(alertBoss, musicProfile, sizeof(musicProfile));
+				GetChaserProfileAlertMusics(musicProfile, musicInfo);
+				ClientRepeatMusic(client, musicInfo.Repeat, g_PlayerAlertMusicString[client][alertBoss], g_PlayerAlertMusicVolumes[client][alertBoss]);
+			}
+		}
+		else if (inIdle)
+		{
+			if (idleBoss != -1 && idleBoss == g_PlayerIdleMusicMaster[client])
+			{
+				NPCGetProfile(idleBoss, musicProfile, sizeof(musicProfile));
+				GetChaserProfileIdleMusics(musicProfile, musicInfo);
+				ClientRepeatMusic(client, musicInfo.Repeat, g_PlayerIdleMusicString[client][idleBoss], g_PlayerIdleMusicVolumes[client][idleBoss]);
+			}
+		}
+
+		if (inChaseSee && chasingSeeBoss != -1 && chasingSeeBoss == g_PlayerChaseMusicSeeMaster[client])
+		{
+			NPCGetProfile(chasingSeeBoss, musicProfile, sizeof(musicProfile));
+			GetChaserProfileChaseVisibleMusics(musicProfile, musicInfo);
+			ClientRepeatMusic(client, musicInfo.Repeat, g_PlayerChaseMusicSeeString[client][chasingSeeBoss], g_PlayerChaseMusicSeeVolumes[client][chasingSeeBoss]);
+		}
+
 		if (mainMusicState == 1)
 		{
 			ClientMusicStart(client, g_PlayerMusicString[client], _, MUSIC_PAGE_VOLUME, inChase || inAlert || inIdle);
@@ -535,6 +573,18 @@ void ClientUpdateMusicSystem(int client, bool initialize=false)
 			}
 		}
 	}
+}
+
+// Starts boss music again when its file has ended. SND_CHANGEVOL only sets the volume of a sound that still plays, so
+// the music never plays twice. Until the volume is 1.0, the fade-in timer does the same.
+void ClientRepeatMusic(int client, bool repeat, const char[] music, float volume)
+{
+	if (!repeat || volume < 1.0 || music[0] == '\0' || !IsPlayerAlive(client))
+	{
+		return;
+	}
+
+	EmitSoundToClient(client, music, _, MUSIC_CHAN, _, SND_CHANGEVOL, volume, 100);
 }
 
 void ClientMusicReset(int client)
