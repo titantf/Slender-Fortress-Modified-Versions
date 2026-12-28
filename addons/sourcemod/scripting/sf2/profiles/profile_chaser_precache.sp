@@ -447,17 +447,18 @@ bool LoadChaserBossProfile(KeyValues kv, const char[] profile, char[] loadFailRe
 		}
 
 		profileData.StunEffects = !!kv.GetNum("player_stun_on_hit", profileData.StunEffects);
+		// The electric hit stuns with this type too, also when the stun hit is off.
+		profileData.StunEffectType = kv.GetNum("player_stun_type", profileData.StunEffectType);
+		if (profileData.StunEffectType < 0)
+		{
+			profileData.StunEffectType = 0;
+		}
+		if (profileData.StunEffectType > 3)
+		{
+			profileData.StunEffectType = 3;
+		}
 		if (profileData.StunEffects)
 		{
-			profileData.StunEffectType = kv.GetNum("player_stun_type", profileData.StunEffectType);
-			if (profileData.StunEffectType < 0)
-			{
-				profileData.StunEffectType = 0;
-			}
-			if (profileData.StunEffectType > 3)
-			{
-				profileData.StunEffectType = 3;
-			}
 			profileData.StunEffectIndexes = kv.GetNum("player_stun_attack_indexs", profileData.StunEffectIndexes);
 			if (profileData.StunEffectIndexes < 0)
 			{
