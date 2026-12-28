@@ -241,6 +241,82 @@ Action Timer_SlenderStealLife(Handle timer, any entref)
 	return Plugin_Continue;
 }
 
+/** Whether this attack of the boss sends out a shockwave: its number is in the profile's list, or in the older single setting. */
+static bool SlenderAttackHasShockwave(int bossIndex, int attackIndex, const char[] profile)
+{
+	if (!NPCChaserShockwaveOnAttack(bossIndex))
+	{
+		return false;
+	}
+	char allowedIndexes[88], allowedIndexesList[33][3];
+	GetChaserProfileShockwaveAttackIndexesString(profile, allowedIndexes, sizeof(allowedIndexes));
+	int count = ExplodeString(allowedIndexes, " ", allowedIndexesList, 33, 3);
+	if (count > 1)
+	{
+		for (int index = 0; index < count && index < NPCChaserGetAttackCount(bossIndex); index++)
+		{
+			if (StringToInt(allowedIndexesList[index]) == attackIndex + 1)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+	// Legacy support: each digit of the number is an attack, so only the first nine can be in it.
+	char indexes[8];
+	FormatEx(indexes, sizeof(indexes), "%d", NPCChaserGetShockwaveAttackIndexes(bossIndex));
+	return attackIndex < 9 && FindCharInString(indexes, '1' + attackIndex) != -1;
+}
+
+/** Whether nothing of the map stands between the boss's eyes and this spot of the player. */
+static bool SlenderShockwaveReaches(int slender, int client, const float eyePos[3], const float spot[3])
+{
+	Handle trace = TR_TraceRayFilterEx(eyePos,
+		spot,
+		CONTENTS_SOLID | CONTENTS_MOVEABLE | CONTENTS_MIST | CONTENTS_GRATE | CONTENTS_MONSTERCLIP,
+		RayType_EndPoint,
+		TraceRayDontHitCharactersOrEntity,
+		slender);
+	bool reaches = !TR_DidHit(trace) || TR_GetEntityIndex(trace) == client;
+	delete trace;
+	return reaches;
+}
+
+/** The shockwave takes battery, throws the player away from the boss and can slow them down. */
+static void SlenderPushByShockwave(int bossIndex, int difficulty, SF2_BasePlayer player, const float bossPos[3])
+{
+	float percentLife;
+	percentLife = player.FlashlightBatteryLife - NPCChaserGetShockwaveDrain(bossIndex, difficulty);
+	if (percentLife < 0.0)
+	{
+		percentLife = 0.0;
+	}
+	player.FlashlightBatteryLife = percentLife;
+
+	float directionForce[3];
+	float newClientPosit[3];
+	player.GetAbsOrigin(newClientPosit);
+	newClientPosit[2] += 10.0;
+
+	MakeVectorFromPoints(bossPos, newClientPosit, directionForce);
+
+	NormalizeVector(directionForce, directionForce);
+
+	ScaleVector(directionForce, NPCChaserGetShockwaveForce(bossIndex, difficulty));
+
+	if (directionForce[2] < 0.0)
+	{
+		directionForce[2] *= -1.0;
+	}
+
+	player.SetPropVector(Prop_Data, "m_vecBaseVelocity", directionForce);
+
+	if (NPCChaserShockwaveStunEnabled(bossIndex))
+	{
+		player.Stun(NPCChaserGetShockwaveStunDuration(bossIndex, difficulty), NPCChaserGetShockwaveStunSlowdown(bossIndex, difficulty), TF_STUNFLAG_SLOWDOWN, player.index);
+	}
+}
+
 Action Timer_SlenderChaseBossAttack(Handle timer, any entref)
 {
 	if (!g_Enabled)
@@ -305,7 +381,6 @@ Action Timer_SlenderChaseBossAttack(Handle timer, any entref)
 
 	float targetDist;
 	Handle traceHandle = null;
-	Handle traceShockwave = null;
 
 	float attackRange = NPCChaserGetAttackRange(bossIndex, attackIndex, difficulty);
 	float attackFOV = NPCChaserGetAttackSpread(bossIndex, attackIndex, difficulty);
@@ -549,8 +624,10 @@ Action Timer_SlenderChaseBossAttack(Handle timer, any entref)
 					}
 				}
 			}
-			int i = -1;
-			while ((i = FindEntityByClassname(i, "player")) != -1)
+			bool pushesShockwave = SlenderAttackHasShockwave(bossIndex, attackIndex, profile);
+			float shockwaveTop = myPos[2] + NPCChaserGetShockwaveHeight(bossIndex, difficulty);
+			float shockwaveRange = SquareFloat(NPCChaserGetShockwaveRange(bossIndex, difficulty));
+			for (int i = 1; i <= MaxClients; i++)
 			{
 				SF2_BasePlayer player = SF2_BasePlayer(i);
 				if (!player.IsValid || !player.IsAlive || player.IsInGhostMode)
@@ -563,192 +640,26 @@ Action Timer_SlenderChaseBossAttack(Handle timer, any entref)
 					continue;
 				}
 
-				float targetPos[3], vecClientPos[3], targetPosShockwave[3];
+				float targetPos[3], bodyPos[3], vecClientPos[3], targetMins[3], targetMaxs[3];
 				player.GetEyePosition(targetPos);
-				targetPosShockwave = targetPos;
 				player.GetAbsOrigin(vecClientPos);
-
-				if (NPCChaserShockwaveOnAttack(bossIndex))
+				player.GetPropVector(Prop_Send, "m_vecMins", targetMins);
+				player.GetPropVector(Prop_Send, "m_vecMaxs", targetMaxs);
+				for (int i2 = 0; i2 < 3; i2++)
 				{
-					char indexes[8], allowedIndexes[88], allowedIndexesList[33][3];
-					char currentIndex[2];
-					int damageIndexes = NPCChaserGetShockwaveAttackIndexes(bossIndex);
-					GetChaserProfileShockwaveAttackIndexesString(profile, allowedIndexes, sizeof(allowedIndexes));
-					FormatEx(indexes, sizeof(indexes), "%d", damageIndexes);
-					FormatEx(currentIndex, sizeof(currentIndex), "%d", attackIndex+1);
+					bodyPos[i2] = vecClientPos[i2] + ((targetMins[i2] + targetMaxs[i2]) / 2.0);
+				}
 
-					int count = ExplodeString(allowedIndexes, " ", allowedIndexesList, 33, 3);
-					if (count > 1)
-					{
-						for (int index = 0; index < count && index < NPCChaserGetAttackCount(bossIndex); index++)
-						{
-							int forIndex = StringToInt(allowedIndexesList[index]);
-							if (forIndex == attackIndex + 1)
-							{
-								traceShockwave = TR_TraceRayFilterEx(myEyePos,
-									targetPosShockwave,
-									CONTENTS_SOLID | CONTENTS_MOVEABLE | CONTENTS_MIST | CONTENTS_GRATE | CONTENTS_MONSTERCLIP,
-									RayType_EndPoint,
-									TraceRayDontHitCharactersOrEntity,
-									slender);
+				// The distances come before the looks into the world, which cost far more.
+				if (pushesShockwave && vecClientPos[2] <= shockwaveTop && GetVectorSquareMagnitude(targetPos, myEyePos) <= shockwaveRange
+					&& (SlenderShockwaveReaches(slender, player.index, myEyePos, targetPos) || SlenderShockwaveReaches(slender, player.index, myEyePos, bodyPos)))
+				{
+					SlenderPushByShockwave(bossIndex, difficulty, player, myPos);
+				}
 
-								bool traceDidHitShockwave = TR_DidHit(traceShockwave);
-								int traceHitEntityShockwave = TR_GetEntityIndex(traceShockwave);
-								delete traceShockwave;
-
-								if (traceDidHitShockwave && traceHitEntityShockwave != player.index)
-								{
-									float targetMins[3], targetMaxs[3];
-									player.GetPropVector(Prop_Send, "m_vecMins", targetMins);
-									player.GetPropVector(Prop_Send, "m_vecMaxs", targetMaxs);
-									player.GetAbsOrigin(targetPosShockwave);
-									for (int i2 = 0; i2 < 3; i2++)
-									{
-										targetPosShockwave[i2] += ((targetMins[i2] + targetMaxs[i2]) / 2.0);
-									}
-
-									traceShockwave = TR_TraceRayFilterEx(myEyePos,
-										targetPosShockwave,
-										CONTENTS_SOLID | CONTENTS_MOVEABLE | CONTENTS_MIST | CONTENTS_GRATE | CONTENTS_MONSTERCLIP,
-										RayType_EndPoint,
-										TraceRayDontHitCharactersOrEntity,
-										slender);
-
-									traceDidHitShockwave = TR_DidHit(traceShockwave);
-									traceHitEntityShockwave = TR_GetEntityIndex(traceShockwave);
-									delete traceShockwave;
-								}
-
-								if (!traceDidHitShockwave || traceHitEntityShockwave == player.index)
-								{
-									float targetDistShockwave = GetVectorSquareMagnitude(targetPos, myEyePos);
-
-									if ((vecClientPos[2] <= myPos[2] + NPCChaserGetShockwaveHeight(bossIndex, difficulty)) && (targetDistShockwave <= SquareFloat(NPCChaserGetShockwaveRange(bossIndex, difficulty))))
-									{
-										float percentLife;
-										percentLife = player.FlashlightBatteryLife - NPCChaserGetShockwaveDrain(bossIndex, difficulty);
-										if (percentLife < 0.0)
-										{
-											percentLife = 0.0;
-										}
-										player.FlashlightBatteryLife = percentLife;
-
-										float directionForce[3];
-										float newClientPosit[3];
-										player.GetAbsOrigin(newClientPosit);
-										newClientPosit[2] += 10.0;
-
-										MakeVectorFromPoints(myPos, newClientPosit, directionForce);
-
-										NormalizeVector(directionForce, directionForce);
-
-										ScaleVector(directionForce, NPCChaserGetShockwaveForce(bossIndex, difficulty));
-
-										if (directionForce[2] < 0.0)
-										{
-											directionForce[2] *= -1.0;
-										}
-
-										player.SetPropVector(Prop_Data, "m_vecBaseVelocity", directionForce);
-
-										if (NPCChaserShockwaveStunEnabled(bossIndex))
-										{
-											player.Stun(NPCChaserGetShockwaveStunDuration(bossIndex, difficulty), NPCChaserGetShockwaveStunSlowdown(bossIndex, difficulty), TF_STUNFLAG_SLOWDOWN, player.index);
-										}
-									}
-								}
-								break;
-							}
-						}
-					}
-					else //Legacy support
-					{
-						char number = currentIndex[0];
-						int attackNumber = 0;
-						if (FindCharInString(indexes, number) != -1)
-						{
-							attackNumber += attackIndex+1;
-						}
-						if (indexes[0] != '\0' && currentIndex[0] != '\0' && attackNumber != -1)
-						{
-							int currentAtkIndex = StringToInt(currentIndex);
-							if (attackNumber == currentAtkIndex)
-							{
-								traceShockwave = TR_TraceRayFilterEx(myEyePos,
-									targetPosShockwave,
-									CONTENTS_SOLID | CONTENTS_MOVEABLE | CONTENTS_MIST | CONTENTS_GRATE | CONTENTS_MONSTERCLIP,
-									RayType_EndPoint,
-									TraceRayDontHitCharactersOrEntity,
-									slender);
-
-								bool traceDidHitShockwave = TR_DidHit(traceShockwave);
-								int traceHitEntityShockwave = TR_GetEntityIndex(traceShockwave);
-								delete traceShockwave;
-
-								if (traceDidHitShockwave && traceHitEntityShockwave != player.index)
-								{
-									float targetMins[3], targetMaxs[3];
-									player.GetPropVector(Prop_Send, "m_vecMins", targetMins);
-									player.GetPropVector(Prop_Send, "m_vecMaxs", targetMaxs);
-									player.GetAbsOrigin(targetPosShockwave);
-									for (int i2 = 0; i2 < 3; i2++)
-									{
-										targetPosShockwave[i2] += ((targetMins[i2] + targetMaxs[i2]) / 2.0);
-									}
-
-									traceShockwave = TR_TraceRayFilterEx(myEyePos,
-										targetPosShockwave,
-										CONTENTS_SOLID | CONTENTS_MOVEABLE | CONTENTS_MIST | CONTENTS_GRATE | CONTENTS_MONSTERCLIP,
-										RayType_EndPoint,
-										TraceRayDontHitCharactersOrEntity,
-										slender);
-
-									traceDidHitShockwave = TR_DidHit(traceShockwave);
-									traceHitEntityShockwave = TR_GetEntityIndex(traceShockwave);
-									delete traceShockwave;
-								}
-
-								if (!traceDidHitShockwave || traceHitEntityShockwave == player.index)
-								{
-									float targetDistShockwave = GetVectorSquareMagnitude(targetPos, myEyePos);
-
-									if ((vecClientPos[2] <= myPos[2] + NPCChaserGetShockwaveHeight(bossIndex, difficulty)) && (targetDistShockwave <= SquareFloat(NPCChaserGetShockwaveRange(bossIndex, difficulty))))
-									{
-										float percentLife;
-										percentLife = player.FlashlightBatteryLife - NPCChaserGetShockwaveDrain(bossIndex, difficulty);
-										if (percentLife < 0.0)
-										{
-											percentLife = 0.0;
-										}
-										player.FlashlightBatteryLife = percentLife;
-
-										float directionForce[3];
-										float newClientPosit[3];
-										player.GetAbsOrigin(newClientPosit);
-										newClientPosit[2] += 10.0;
-
-										MakeVectorFromPoints(myPos, newClientPosit, directionForce);
-
-										NormalizeVector(directionForce, directionForce);
-
-										ScaleVector(directionForce, NPCChaserGetShockwaveForce(bossIndex, difficulty));
-
-										if (directionForce[2] < 0.0)
-										{
-											directionForce[2] *= -1.0;
-										}
-
-										player.SetPropVector(Prop_Data, "m_vecBaseVelocity", directionForce);
-
-										if (NPCChaserShockwaveStunEnabled(bossIndex))
-										{
-											player.Stun(NPCChaserGetShockwaveStunDuration(bossIndex, difficulty), NPCChaserGetShockwaveStunSlowdown(bossIndex, difficulty), TF_STUNFLAG_SLOWDOWN, player.index);
-										}
-									}
-								}
-							}
-						}
-					}
+				if (GetVectorSquareMagnitude(targetPos, myEyePos) > SquareFloat(attackRange) && GetVectorSquareMagnitude(bodyPos, myEyePos) > SquareFloat(attackRange))
+				{
+					continue;
 				}
 
 				traceHandle = TR_TraceRayFilterEx(myEyePos,
@@ -764,15 +675,7 @@ Action Timer_SlenderChaseBossAttack(Handle timer, any entref)
 
 				if (traceDidHit && traceHitEntity != player.index)
 				{
-					float targetMins[3], targetMaxs[3];
-					player.GetPropVector(Prop_Send, "m_vecMins", targetMins);
-					player.GetPropVector(Prop_Send, "m_vecMaxs", targetMaxs);
-					player.GetAbsOrigin(targetPos);
-					for (int i2 = 0; i2 < 3; i2++)
-					{
-						targetPos[i2] += ((targetMins[i2] + targetMaxs[i2]) / 2.0);
-					}
-
+					targetPos = bodyPos;
 					traceHandle = TR_TraceRayFilterEx(myEyePos,
 						targetPos,
 						CONTENTS_SOLID | CONTENTS_MOVEABLE | CONTENTS_MIST | CONTENTS_GRATE | CONTENTS_MONSTERCLIP,
@@ -1308,7 +1211,6 @@ Action Timer_SlenderChaseBossAttack(Handle timer, any entref)
 		return Plugin_Stop;
 	}
 	delete traceHandle;
-	delete traceShockwave;
 	return Plugin_Stop;
 }
 

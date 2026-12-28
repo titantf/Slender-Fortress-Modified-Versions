@@ -1602,6 +1602,12 @@ void ClientProcessInteractiveGlow(int client)
 		return;
 	}
 
+	static int lastLook[MAXTF2PLAYERS];
+	if (!ClientLookIsDue(lastLook[client], client))
+	{
+		return;
+	}
+
 	int oldLookEntity = EntRefToEntIndex(g_PlayerInteractiveGlowTargetEntity[client]);
 
 	float startPos[3], myEyeAng[3];

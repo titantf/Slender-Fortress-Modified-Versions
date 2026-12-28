@@ -5,6 +5,70 @@
 
 #pragma semicolon 1
 
+// How many ticks lie between two looks into the world for one player: 0.1 seconds.
+#define THINK_LOOK_TICKS 7
+
+/**
+ * Whether something that is too dear to do in each frame is due again: about 10 times a second.
+ * `last` is the caller's memory, `offset` spreads the players over the ticks.
+ */
+bool ClientLookIsDue(int &last, int offset)
+{
+	int now = (GetGameTickCount() + offset) / THINK_LOOK_TICKS + 1;
+	if (now == last)
+	{
+		return false;
+	}
+	last = now;
+	return true;
+}
+
+/** Whether the player sees this chasing boss, from a look at most 0.1 seconds old. */
+static bool ClientSeesChasingBoss(int client, int bossIndex)
+{
+	static int lastLook[MAXTF2PLAYERS][MAX_BOSSES];
+	static bool sees[MAXTF2PLAYERS][MAX_BOSSES];
+	if (ClientLookIsDue(lastLook[client][bossIndex], client + bossIndex))
+	{
+		sees[client][bossIndex] = PlayerCanSeeSlender(client, bossIndex, false);
+	}
+	return sees[client][bossIndex];
+}
+
+/** Gives the body its normal size back. Writes only what is different: a write sends the player to everybody again. */
+static void ClientKeepNormalSize(int client)
+{
+	static const char names[][] = { "m_flModelScale", "m_flHeadScale", "m_flTorsoScale", "m_flHandScale" };
+	static int offsets[sizeof(names)];
+	for (int i = 0; i < sizeof(names); i++)
+	{
+		if (offsets[i] == 0)
+		{
+			offsets[i] = FindSendPropInfo("CTFPlayer", names[i]);
+		}
+		if (offsets[i] <= 0 || GetEntDataFloat(client, offsets[i]) != 1.0)
+		{
+			SetEntPropFloat(client, Prop_Send, names[i], 1.0);
+		}
+	}
+}
+
+/** Nobody jumps out of a trap. The attribute goes back to normal once, not in each frame. */
+static void ClientKeepJumpHeight(int client)
+{
+	static bool normal[MAXTF2PLAYERS];
+	if (g_PlayerTrapped[client])
+	{
+		TF2Attrib_SetByName(client, "increased jump height", 0.0);
+		normal[client] = false;
+	}
+	else if (!normal[client])
+	{
+		TF2Attrib_SetByName(client, "increased jump height", 1.0);
+		normal[client] = true;
+	}
+}
+
 void Hook_ClientPreThink(int client)
 {
 	if (!g_Enabled)
@@ -41,10 +105,7 @@ void Hook_ClientPreThink(int client)
 		SetEntityFlags(client,GetEntityFlags(client)^FL_EDICT_ALWAYS);
 		SetEntPropFloat(client, Prop_Send, "m_flNextAttack", GetGameTime() + 2.0);
 		SetEntPropFloat(client, Prop_Send, "m_flMaxspeed", 520.0);
-		SetEntPropFloat(client, Prop_Send, "m_flModelScale", 1.0);
-		SetEntPropFloat(client, Prop_Send, "m_flHeadScale", 1.0);
-		SetEntPropFloat(client, Prop_Send, "m_flTorsoScale", 1.0);
-		SetEntPropFloat(client, Prop_Send, "m_flHandScale", 1.0);
+		ClientKeepNormalSize(client);
 		if (IsClientInKart(client) || !TF2_IsPlayerInCondition(client, TFCond_Stealthed))
 		{
 			TF2_RemoveCondition(client,TFCond_HalloweenKart);
@@ -60,10 +121,7 @@ void Hook_ClientPreThink(int client)
 	{
 		if (!IsRoundEnding() && !IsRoundInWarmup() && !DidClientEscape(client))
 		{
-			SetEntPropFloat(client, Prop_Send, "m_flModelScale", 1.0);
-			SetEntPropFloat(client, Prop_Send, "m_flHeadScale", 1.0);
-			SetEntPropFloat(client, Prop_Send, "m_flTorsoScale", 1.0);
-			SetEntPropFloat(client, Prop_Send, "m_flHandScale", 1.0);
+			ClientKeepNormalSize(client);
 
 			int roundState = view_as<int>(GameRules_GetRoundState());
 			TFClassType class = TF2_GetPlayerClass(client);
@@ -116,7 +174,7 @@ void Hook_ClientPreThink(int client)
 								state = g_SlenderState[i];
 
 								if ((state == STATE_CHASE || state == STATE_ATTACK || state == STATE_STUN) &&
-									((bossTarget && bossTarget != INVALID_ENT_REFERENCE && (bossTarget == client || ClientGetDistanceFromEntity(client, bossTarget) < SquareFloat(512.0))) || NPCGetDistanceFromEntity(i, client) < SquareFloat(512.0) || PlayerCanSeeSlender(client, i, false)))
+									((bossTarget && bossTarget != INVALID_ENT_REFERENCE && (bossTarget == client || ClientGetDistanceFromEntity(client, bossTarget) < SquareFloat(512.0))) || NPCGetDistanceFromEntity(i, client) < SquareFloat(512.0) || ClientSeesChasingBoss(client, i)))
 								{
 									inDanger = true;
 									ClientSetScareBoostEndTime(client, GetGameTime() + 5.0);
@@ -448,14 +506,7 @@ void Hook_ClientPreThink(int client)
 						ClientStartBreathing(client);
 					}
 
-					if (g_PlayerTrapped[client])
-					{
-						TF2Attrib_SetByName(client, "increased jump height", 0.0);
-					}
-					else
-					{
-						TF2Attrib_SetByName(client, "increased jump height", 1.0);
-					}
+					ClientKeepJumpHeight(client);
 				}
 			}
 			else if (g_PlayerProxy[client] && GetClientTeam(client) == TFTeam_Blue)
@@ -511,10 +562,7 @@ void Hook_ClientPreThink(int client)
 	}
 	if (g_PlayerEliminated[client] && IsClientInPvP(client))
 	{
-		SetEntPropFloat(client, Prop_Send, "m_flModelScale", 1.0);
-		SetEntPropFloat(client, Prop_Send, "m_flHeadScale", 1.0);
-		SetEntPropFloat(client, Prop_Send, "m_flTorsoScale", 1.0);
-		SetEntPropFloat(client, Prop_Send, "m_flHandScale", 1.0);
+		ClientKeepNormalSize(client);
 		if (IsClientInKart(client))
 		{
 			TF2_RemoveCondition(client,TFCond_HalloweenKart);
