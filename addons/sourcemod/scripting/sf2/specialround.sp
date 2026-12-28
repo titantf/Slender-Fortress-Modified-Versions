@@ -405,13 +405,13 @@ static ArrayList SpecialEnabledList()
 			}
 		}
 
-		if (GetActivePlayerCount() <= g_MaxPlayersConVar.IntValue * 2 && g_DifficultyConVar.IntValue < 3 && !SF_IsBoxingMap() && IsAnyoneWaitingToPlay())
+		if (GetActivePlayerCount() <= GetMaxPlayersForRound() * 2 && g_DifficultyConVar.IntValue < 3 && !SF_IsBoxingMap() && IsAnyoneWaitingToPlay())
 		{
 			AddSpecialRoundToList(SPECIALROUND_DOUBLEMAXPLAYERS, enabledRounds);
 		}
 		if (!SF_IsBoxingMap())
 		{
-			if (GetSelectableBossProfileList().Length > 0 && GetActivePlayerCount() <= g_MaxPlayersConVar.IntValue * 2)
+			if (GetSelectableBossProfileList().Length > 0 && GetActivePlayerCount() <= GetMaxPlayersForRound() * 2)
 			{
 				if (g_DifficultyConVar.IntValue < 3)
 				{
@@ -425,7 +425,7 @@ static ArrayList SpecialEnabledList()
 		}
 		else
 		{
-			if (GetSelectableBoxingBossProfileList().Length > 0 && GetActivePlayerCount() <= g_MaxPlayersConVar.IntValue * 2)
+			if (GetSelectableBoxingBossProfileList().Length > 0 && GetActivePlayerCount() <= GetMaxPlayersForRound() * 2)
 			{
 				AddSpecialRoundToList(SPECIALROUND_2DOUBLE, enabledRounds);
 			}
@@ -787,7 +787,7 @@ void SpecialRoundStart()
 		}
 		case SPECIALROUND_2DOUBLE:
 		{
-			ForceInNextPlayersInQueue(g_MaxPlayersConVar.IntValue);
+			ForceInNextPlayersInQueue(GetMaxPlayersForRound());
 			if (g_DifficultyConVar.IntValue < 3 && !SF_IsBoxingMap())
 			{
 				g_DifficultyConVar.SetString("3"); // Override difficulty to Insane.
@@ -822,7 +822,7 @@ void SpecialRoundStart()
 		}
 		case SPECIALROUND_DOUBLEMAXPLAYERS:
 		{
-			ForceInNextPlayersInQueue(g_MaxPlayersConVar.IntValue);
+			ForceInNextPlayersInQueue(GetMaxPlayersForRound());
 			if (g_DifficultyConVar.IntValue < 3)
 			{
 				g_DifficultyConVar.SetString("3"); // Override difficulty to Insane.
@@ -1301,7 +1301,7 @@ void SpecialRoundStart()
 		}
 		case SPECIALROUND_2DOOM:
 		{
-			ForceInNextPlayersInQueue(g_MaxPlayersConVar.IntValue);
+			ForceInNextPlayersInQueue(GetMaxPlayersForRound());
 			if (g_DifficultyConVar.IntValue < 2)
 			{
 				g_DifficultyConVar.SetString("2"); // Override difficulty to Hardcore.

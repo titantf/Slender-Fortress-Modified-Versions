@@ -469,6 +469,18 @@ void UpdateHealthBar(int bossIndex, int optionalSetPercent = -1)
 	SetEntProp(g_HealthBar, Prop_Send, "m_iBossHealthPercentageByte", healthPercent);
 }
 
+static bool AreAllBoxingBossesBeaten()
+{
+	for (int i = 0; i < MAX_BOSSES; i++)
+	{
+		if (NPCGetUniqueID(i) != -1 && NPCChaserIsBoxingBoss(i) && !g_SlenderBoxingBossIsKilled[i])
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
 void NPCBossTriggerStun(int bossIndex, int victim, char profile[SF2_MAX_PROFILE_NAME_LENGTH], float position[3])
 {
 	if (bossIndex == -1)
@@ -503,12 +515,16 @@ void NPCBossTriggerStun(int bossIndex, int victim, char profile[SF2_MAX_PROFILE_
 	{
 		if (SF_IsBoxingMap())
 		{
-			g_SlenderBoxingBossKilled += 1;
-			if ((g_SlenderBoxingBossKilled == g_SlenderBoxingBossCount) && !g_SlenderBoxingBossIsKilled[bossIndex])
+			// A beaten boss gets up and fights on, so he can be beaten again before the others: ask who was beaten, not how often.
+			if (GetRoundState() == SF2RoundState_Escape)
 			{
-				NPC_DropKey(bossIndex);
+				g_SlenderBoxingBossIsKilled[bossIndex] = true;
+				if (!g_SlenderBoxingKeyDropped && AreAllBoxingBossesBeaten())
+				{
+					g_SlenderBoxingKeyDropped = true;
+					NPC_DropKey(bossIndex);
+				}
 			}
-			g_SlenderBoxingBossIsKilled[bossIndex] = true;
 		}
 		else
 		{

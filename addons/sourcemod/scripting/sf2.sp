@@ -280,8 +280,7 @@ bool g_SlenderInDeathcam[MAX_BOSSES] = { false, ... };
 
 bool g_SlenderProxiesAllowNormalVoices[MAX_BOSSES];
 
-int g_SlenderBoxingBossCount = 0;
-int g_SlenderBoxingBossKilled = 0;
+bool g_SlenderBoxingKeyDropped = false;
 bool g_SlenderBoxingBossIsKilled[MAX_BOSSES] = { false, ... };
 
 //The global timer replacing OnGameFrame()
@@ -598,6 +597,7 @@ Handle g_RoundTimer = null;
 Handle g_VoteTimer = null;
 static char g_RoundBossProfile[SF2_MAX_PROFILE_NAME_LENGTH];
 static char g_RoundBoxingBossProfile[SF2_MAX_PROFILE_NAME_LENGTH];
+static bool g_RoundBoxingBossChosen; // by an admin or the map, not at random
 
 int g_RoundCount = 0;
 int g_RoundEndCount = 0;
@@ -4218,19 +4218,6 @@ void SetRoundState(SF2RoundState roundState)
 				g_DifficultyConVar.IntValue = Difficulty_Normal;
 				CPrintToChatAll("%t", "SF2 Boxing Initiate");
 				CreateTimer(0.2, Timer_CheckAlivePlayers, _, TIMER_FLAG_NO_MAPCHANGE);
-
-				for (int bossEnt = 0; bossEnt < MAX_BOSSES; bossEnt++)
-				{
-					SF2NPC_BaseNPC Npc = view_as<SF2NPC_BaseNPC>(bossEnt);
-					if (!Npc.IsValid())
-					{
-						continue;
-					}
-					if (NPCChaserIsBoxingBoss(Npc.Index))
-					{
-						g_SlenderBoxingBossCount += 1;
-					}
-				}
 			}
 			else if (SF_IsRenevantMap())
 			{
@@ -8158,7 +8145,9 @@ static void SelectStartingBossesForRound()
 	}
 	else if (SF_IsBoxingMap())
 	{
-		if (profileOverride[0] != '\0' && IsProfileValid(profileOverride))
+		// Only a boxing boss: the others have no key for the exit.
+		g_RoundBoxingBossChosen = profileOverride[0] != '\0' && GetSelectableBoxingBossProfileList().FindString(profileOverride) != -1;
+		if (g_RoundBoxingBossChosen)
 		{
 			// Pick the overridden boss.
 			strcopy(g_RoundBoxingBossProfile, sizeof(g_RoundBoxingBossProfile), profileOverride);
@@ -8304,8 +8293,7 @@ void InitializeNewGame()
 
 	if (SF_IsBoxingMap())
 	{
-		g_SlenderBoxingBossCount = 0;
-		g_SlenderBoxingBossKilled = 0;
+		g_SlenderBoxingKeyDropped = false;
 	}
 	else if (SF_IsRenevantMap())
 	{
@@ -8528,7 +8516,14 @@ static void Frame_FillNewGame(int roundCount)
 				ArrayList selectableBosses = GetSelectableBoxingBossProfileList().Clone();
 				if (selectableBosses.Length > 0)
 				{
-					selectableBosses.GetString(GetRandomInt(0, selectableBosses.Length - 1), buffer, sizeof(buffer));
+					if (g_RoundBoxingBossChosen)
+					{
+						strcopy(buffer, sizeof(buffer), g_RoundBoxingBossProfile);
+					}
+					else
+					{
+						selectableBosses.GetString(GetRandomInt(0, selectableBosses.Length - 1), buffer, sizeof(buffer));
+					}
 					AddProfile(buffer);
 				}
 				delete selectableBosses;
@@ -8762,7 +8757,14 @@ static Action Timer_ActivateRoundFromIntro(Handle timer)
 			ArrayList selectableBosses = GetSelectableBoxingBossProfileList().Clone();
 			if (selectableBosses.Length > 0)
 			{
-				selectableBosses.GetString(GetRandomInt(0, selectableBosses.Length - 1), buffer, sizeof(buffer));
+				if (g_RoundBoxingBossChosen)
+				{
+					strcopy(buffer, sizeof(buffer), g_RoundBoxingBossProfile);
+				}
+				else
+				{
+					selectableBosses.GetString(GetRandomInt(0, selectableBosses.Length - 1), buffer, sizeof(buffer));
+				}
 				AddProfile(buffer);
 			}
 			delete selectableBosses;

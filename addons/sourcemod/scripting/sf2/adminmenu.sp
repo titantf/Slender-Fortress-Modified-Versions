@@ -863,7 +863,8 @@ static int AdminMenu_BossTeleportConfirm(Handle menu, MenuAction action,int para
 
 static bool DisplayOverrideBossAdminMenu(int client)
 {
-	ArrayList bossList = GetBossProfileList();
+	// On a boxing map only a boxing boss can come.
+	ArrayList bossList = SF_IsBoxingMap() ? GetSelectableBoxingBossProfileList() : GetBossProfileList();
 	if (bossList != null)
 	{
 		Handle menuHandle = CreateMenu(AdminMenu_OverrideBoss);

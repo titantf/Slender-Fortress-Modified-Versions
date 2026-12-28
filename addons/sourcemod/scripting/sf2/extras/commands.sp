@@ -1426,11 +1426,6 @@ static Action Command_RemoveSlender(int client,int args)
 	char profile[SF2_MAX_PROFILE_NAME_LENGTH];
 	NPCGetProfile(bossIndex, profile, sizeof(profile));
 
-	if (SF_IsBoxingMap() && (GetRoundState() == SF2RoundState_Escape) && NPCChaserIsBoxingBoss(bossIndex))
-	{
-		g_SlenderBoxingBossCount -= 1;
-	}
-
 	if (MusicActive() && BossHasMusic(profile) && BossMatchesCurrentMusic(profile))
 	{
 		NPCStopMusic();
@@ -2240,11 +2235,6 @@ static Action Command_AddSlender(int client,int args)
 		delete trace;
 
 		SpawnSlender(Npc, pos);
-
-		if (SF_IsBoxingMap() && (GetRoundState() == SF2RoundState_Escape) && NPCChaserIsBoxingBoss(Npc.Index))
-		{
-			g_SlenderBoxingBossCount += 1;
-		}
 	}
 
 	return Plugin_Handled;
