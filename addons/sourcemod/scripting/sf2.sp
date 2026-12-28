@@ -4431,6 +4431,7 @@ void SetClientPlayState(int client, bool state, bool enablePlay=true)
 
 		g_PlayerCalledForNightmare[client] = false;
 		g_PlayerEliminated[client] = false;
+		g_PlayerFullyDied1Up[client] = false;
 		g_PlayerPlaying[client] = enablePlay;
 		g_PlayerSwitchBlueTimer[client] = null;
 
@@ -7983,7 +7984,7 @@ static void HandleNewBossRoundState()
 	// Check if we have enough bosses.
 	if (g_NewBossRound)
 	{
-		ArrayList bossList = GetNewBossRoundProfileList().Clone();
+		ArrayList bossList = GetNewBossRoundProfileList();
 
 		if (bossList.Length < 1)
 		{
@@ -8774,7 +8775,9 @@ void CheckRoundWinConditions()
 		}
 		else
 		{
-			if (!g_PlayerEliminated[i] && !IsClientInDeathCam(i) && !g_PlayerFullyDied1Up[i])
+			// Who has a life left comes back after the death scene.
+			bool lifeLeft = g_PlayerIn1UpCondition[i] && !g_PlayerDied1Up[i];
+			if (!g_PlayerEliminated[i] && (!IsClientInDeathCam(i) || lifeLeft) && !g_PlayerFullyDied1Up[i])
 			{
 				aliveCount++;
 				if (DidClientEscape(i))

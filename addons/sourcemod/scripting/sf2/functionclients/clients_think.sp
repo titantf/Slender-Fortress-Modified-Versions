@@ -903,10 +903,10 @@ Action Hook_ClientOnTakeDamage(int victim,int &attacker,int &inflictor, float &d
 					{
 						NPCGetProfile(master, profile, sizeof(profile));
 						int difficulty = GetLocalGlobalDifficulty(master);
-						g_PlayerProxyControl[attacker] += g_SlenderProxyControlGainHitByEnemy[master][difficulty];
-						if (g_PlayerProxyControl[attacker] > 100)
+						g_PlayerProxyControl[victim] += g_SlenderProxyControlGainHitByEnemy[master][difficulty];
+						if (g_PlayerProxyControl[victim] > 100)
 						{
-							g_PlayerProxyControl[attacker] = 100;
+							g_PlayerProxyControl[victim] = 100;
 						}
 
 						damage *= g_SlenderProxyDamageVsSelf[master][difficulty];
@@ -1239,19 +1239,8 @@ void ClientOnButtonRelease(int client,int button)
 		}
 		case IN_RELOAD:
 		{
-			if (IsPlayerAlive(client))
-			{
-				if (!g_PlayerEliminated[client])
-				{
-					if (!IsRoundEnding() &&
-						!IsRoundInWarmup() &&
-						!IsRoundInIntro() &&
-						!DidClientEscape(client))
-					{
-						g_PlayerHoldingBlink[client] = false;
-					}
-				}
-			}
+			// Also when the round is over: the screen stays black as long as this is on.
+			g_PlayerHoldingBlink[client] = false;
 		}
 	}
 }

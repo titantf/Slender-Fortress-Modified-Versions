@@ -718,13 +718,8 @@ static Action Command_BlinkOff(int client, int args)
 		return Plugin_Handled;
 	}
 
-	if (!IsRoundInWarmup() && !IsRoundInIntro() && !IsRoundEnding())
-	{
-		if (!g_PlayerEliminated[client] && !DidClientEscape(client))
-		{
-			g_PlayerHoldingBlink[client] = false;
-		}
-	}
+	// Also when the round is over: the screen stays black as long as this is on.
+	g_PlayerHoldingBlink[client] = false;
 
 	return Plugin_Handled;
 }

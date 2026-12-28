@@ -729,7 +729,7 @@ void SlenderChaseBossProcessMovement(int bossEnt)
 												while ((ent = FindEntityByClassname(ent, "info_target")) != -1)
 												{
 													GetEntPropString(ent, Prop_Data, "m_iName", name, sizeof(name));
-													if (StrContains(name, "sf2_boss_respawnpoint", false))
+													if (!StrContains(name, "sf2_boss_respawnpoint", false))
 													{
 														respawnPoint.Push(ent);
 													}
@@ -854,7 +854,7 @@ void SlenderChaseBossProcessMovement(int bossEnt)
 												while ((ent = FindEntityByClassname(ent, "info_target")) != -1)
 												{
 													GetEntPropString(ent, Prop_Data, "m_iName", name, sizeof(name));
-													if (StrContains(name, "sf2_boss_respawnpoint", false))
+													if (!StrContains(name, "sf2_boss_respawnpoint", false))
 													{
 														respawnPoint.Push(ent);
 													}
