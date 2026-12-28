@@ -288,15 +288,6 @@ Action Hook_SlenderOnTakeDamage(int victim, int &attacker, int &inflictor, float
 					NPCSetAddMaxSpeed(bossIndex, 25.0);
 					NPCSetAddAcceleration(bossIndex, 100.0);
 
-					if (meleeIndex == 356) //Kunai
-					{
-						int health = GetClientHealth(attacker) + 100;
-						if (health > 210)
-						{
-							health = 210;
-						}
-						SetEntityHealth(attacker, health);
-					}
 					switch (meleeIndex)
 					{
 						case 356: //Kunai

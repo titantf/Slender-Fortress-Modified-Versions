@@ -224,7 +224,7 @@ bool LoadChaserBossProfile(KeyValues kv, const char[] profile, char[] loadFailRe
 			profileData.ProjectileRandomPosMin = 0;
 		}
 		profileData.ProjectileRandomPosMax = kv.GetNum("projectile_pos_number_max", profileData.ProjectileRandomPosMax);
-		if (profileData.ProjectileRandomPosMax < profileData.ProjectileRandomPosMax)
+		if (profileData.ProjectileRandomPosMax < profileData.ProjectileRandomPosMin)
 		{
 			profileData.ProjectileRandomPosMax = profileData.ProjectileRandomPosMin;
 		}
@@ -520,6 +520,7 @@ bool LoadChaserBossProfile(KeyValues kv, const char[] profile, char[] loadFailRe
 			profileData.SmiteMessage = !!kv.GetNum("player_smite_message", profileData.SmiteMessage);
 
 			kv.GetString("player_smite_sound", profileData.SmiteHitSound, sizeof(profileData.SmiteHitSound), profileData.SmiteHitSound);
+			TryPrecacheBossProfileSoundPath(profileData.SmiteHitSound, _, g_FileCheckConVar.BoolValue);
 		}
 	}
 
@@ -716,7 +717,7 @@ bool LoadChaserBossProfile(KeyValues kv, const char[] profile, char[] loadFailRe
 		profileData.HealRangeMin = kv.GetFloat("heal_range_min", profileData.HealRangeMin);
 		profileData.HealRangeMax = kv.GetFloat("heal_range_max", profileData.HealRangeMax);
 		profileData.HealTimeMin = kv.GetFloat("heal_time_min", profileData.HealTimeMin);
-		profileData.HealTimeMax = kv.GetFloat("heal_range_max", profileData.HealTimeMax);
+		profileData.HealTimeMax = kv.GetFloat("heal_time_max", profileData.HealTimeMax);
 
 		profileData.AfterburnMultiplier = kv.GetFloat("fire_damage_multiplier", profileData.AfterburnMultiplier);
 		profileData.BackstabDamageScale = kv.GetFloat("backstab_damage_scale", profileData.BackstabDamageScale);

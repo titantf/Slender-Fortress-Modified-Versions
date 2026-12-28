@@ -298,7 +298,7 @@ Action Timer_SlenderChaseBossAttack(Handle timer, any entref)
 	GetEntPropVector(slender, Prop_Data, "m_angAbsRotation", vecMyRot);
 	GetEntPropVector(slender, Prop_Data, "m_vecAbsOrigin", myPos);
 
-	AddVectors(g_SlenderEyePosOffset[bossIndex], myEyeAng, myEyeAng);
+	AddVectors(g_SlenderEyeAngOffset[bossIndex], myEyeAng, myEyeAng);
 
 	float viewPunch[3];
 	GetChaserProfileAttackPunchVelocity(profile, attackIndex, viewPunch);
@@ -1383,12 +1383,12 @@ static Action Timer_SlenderChaseBossExplosiveDance(Handle timer, any entref)
 	char profile[SF2_MAX_PROFILE_NAME_LENGTH];
 	NPCGetProfile(bossIndex, profile, sizeof(profile));
 
-	static int exploded = 0;
+	static int exploded[MAX_BOSSES];
 
 	if (NPCGetFlags(bossIndex) & SFF_FAKE)
 	{
 		SlenderMarkAsFake(bossIndex);
-		exploded=0;
+		exploded[bossIndex] = 0;
 		return Plugin_Stop;
 	}
 
@@ -1404,18 +1404,18 @@ static Action Timer_SlenderChaseBossExplosiveDance(Handle timer, any entref)
 
 	int range = NPCChaserGetAttackExplosiveDanceRadius(bossIndex, attackIndex, difficulty);
 
-	AddVectors(g_SlenderEyePosOffset[bossIndex], myEyeAng, myEyeAng);
+	AddVectors(g_SlenderEyeAngOffset[bossIndex], myEyeAng, myEyeAng);
 
 	bool attackEliminated = !!(NPCGetFlags(bossIndex) & SFF_ATTACKWAITERS);
 
 	if (!g_IsSlenderAttacking[bossIndex])
 	{
-		exploded=0;
+		exploded[bossIndex] = 0;
 		return Plugin_Stop;
 	}
 
-	exploded++;
-	if (exploded <= 35)
+	exploded[bossIndex]++;
+	if (exploded[bossIndex] <= 35)
 	{
 		float slenderPosition[3], explosionPosition[3];
 		GetEntPropVector(slender, Prop_Data, "m_vecAbsOrigin", slenderPosition);
@@ -1458,7 +1458,7 @@ static Action Timer_SlenderChaseBossExplosiveDance(Handle timer, any entref)
 	else
 	{
 		g_SlenderAttackTimer[bossIndex] = CreateTimer(NPCChaserGetAttackDuration(bossIndex, attackIndex, difficulty) - NPCChaserGetAttackDamageDelay(bossIndex, attackIndex, difficulty), Timer_SlenderChaseBossAttackEnd, EntIndexToEntRef(slender));
-		exploded = 0;
+		exploded[bossIndex] = 0;
 		return Plugin_Stop;
 	}
 	return Plugin_Continue;
@@ -1671,11 +1671,17 @@ bool NPCAttackValidateTarget(int bossIndex,int target, float attackRange, float 
 	float targetDist = GetVectorSquareMagnitude(targetPos, myEyePos);
 	if (targetDist <= SquareFloat(attackRange))
 	{
+		// The target itself has to be in front of the boss, not the place the boss walks to (titantf/titan#4385).
+		// A wide target counts from its side on.
 		float direction[3];
-		SubtractVectors(g_SlenderGoalPos[bossIndex], myEyePos, direction);
+		SubtractVectors(targetPos, myEyePos, direction);
+		float flatDist = SquareRoot(direction[0] * direction[0] + direction[1] * direction[1]);
+		float width = targetMaxs[0] - targetMins[0], depth = targetMaxs[1] - targetMins[1];
+		float halfWidth = (width > depth ? width : depth) / 2.0;
+		float widthAngle = flatDist > halfWidth ? RadToDeg(ArcSine(halfWidth / flatDist)) : 180.0;
 		GetVectorAngles(direction, direction);
 
-		if (FloatAbs(AngleDiff(direction[1], myEyeAng[1])) <= attackFOV / 2.0)
+		if (FloatAbs(AngleDiff(direction[1], myEyeAng[1])) <= attackFOV / 2.0 + widthAngle)
 		{
 			Handle traceHandle = TR_TraceRayFilterEx(myEyePos,
 				targetPos,

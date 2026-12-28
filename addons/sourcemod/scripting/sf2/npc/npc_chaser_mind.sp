@@ -182,7 +182,7 @@ Action Timer_SlenderChaseBossThink(Handle timer, any entref) //God damn you are 
 
 		if (chaserBoss.HasAttribute(SF2Attribute_ReducedAccelerationOnLook))
 		{
-			walkSpeed *= chaserBoss.GetAttributeValue(SF2Attribute_ReducedAccelerationOnLook);
+			acceleration *= chaserBoss.GetAttributeValue(SF2Attribute_ReducedAccelerationOnLook);
 		}
 	}
 	if (g_NpcHasCloaked[chaserBoss.Index])
@@ -1799,7 +1799,7 @@ Action Timer_SlenderChaseBossThink(Handle timer, any entref) //God damn you are 
 								validAreaCount++;
 							}
 
-							if (areaArray.Length > 0)
+							if (validAreaCount > 0)
 							{
 								float fleePos[3];
 								CNavArea fleeArea = collector.Get(areaArray.Get(GetRandomInt(0, validAreaCount - 1)));

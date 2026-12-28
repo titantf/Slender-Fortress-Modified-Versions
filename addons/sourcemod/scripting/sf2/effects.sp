@@ -318,7 +318,7 @@ void SlenderSpawnEffects(int bossIndex)
 							SetEntProp(entity, Prop_Send, "m_fEffects", EF_BONEMERGE|EF_PARENT_ANIMATES);
 							if (effectsInfo.ModelAnimation[0] != '\0')
 							{
-								SetVariantString(value);
+								SetVariantString(effectsInfo.ModelAnimation);
 								AcceptEntityInput(entity, "SetAnimation");
 							}
 

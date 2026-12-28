@@ -2330,14 +2330,18 @@ bool NPCGetWanderPosition(SF2NPC_Chaser boss)
 		validAreaCount++;
 	}
 
-	if (areaArray.Length <= 0)
+	if (validAreaCount <= 0)
 	{
+		delete collector;
+		delete areaArray;
 		return false;
 	}
 	float wanderPos[3];
 	CNavArea wanderArea = collector.Get(areaArray.Get(GetRandomInt(0, validAreaCount - 1)));
 	if (wanderArea == NULL_AREA)
 	{
+		delete collector;
+		delete areaArray;
 		return false;
 	}
 	wanderArea.GetCenter(wanderPos);
@@ -3742,9 +3746,12 @@ void SlenderDoDamageEffects(int bossIndex, int attackIndex, SF2_BasePlayer clien
 				if (forIndex == attackIndex + 1 && NPCChaserGetIgniteDuration(bossIndex, difficulty))
 				{
 					g_PlayerIgniteDurationEffect[client.index] = NPCChaserGetIgniteDuration(bossIndex, difficulty);
-					if (NPCChaserGetIgniteDelay(bossIndex, difficulty) > 0.0 && g_PlayerIgniteTimer[client.index] == null)
+					if (NPCChaserGetIgniteDelay(bossIndex, difficulty) > 0.0)
 					{
-						g_PlayerIgniteTimer[client.index] = CreateTimer(NPCChaserGetIgniteDelay(bossIndex, difficulty), Timer_SlenderChaseBossAttackIgniteHit, EntIndexToEntRef(client.index), TIMER_FLAG_NO_MAPCHANGE);
+						if (g_PlayerIgniteTimer[client.index] == null) // A burn that waits stays as it is (titantf/titan#4386).
+						{
+							g_PlayerIgniteTimer[client.index] = CreateTimer(NPCChaserGetIgniteDelay(bossIndex, difficulty), Timer_SlenderChaseBossAttackIgniteHit, EntIndexToEntRef(client.index), TIMER_FLAG_NO_MAPCHANGE);
+						}
 					}
 					else
 					{
@@ -3768,9 +3775,12 @@ void SlenderDoDamageEffects(int bossIndex, int attackIndex, SF2_BasePlayer clien
 				if (attackNumber == currentAtkIndex && NPCChaserGetIgniteDuration(bossIndex, difficulty))
 				{
 					g_PlayerIgniteDurationEffect[client.index] = NPCChaserGetIgniteDuration(bossIndex, difficulty);
-					if (NPCChaserGetIgniteDelay(bossIndex, difficulty) > 0.0 && g_PlayerIgniteTimer[client.index] == null)
+					if (NPCChaserGetIgniteDelay(bossIndex, difficulty) > 0.0)
 					{
-						g_PlayerIgniteTimer[client.index] = CreateTimer(NPCChaserGetIgniteDelay(bossIndex, difficulty), Timer_SlenderChaseBossAttackIgniteHit, EntIndexToEntRef(client.index), TIMER_FLAG_NO_MAPCHANGE);
+						if (g_PlayerIgniteTimer[client.index] == null) // A burn that waits stays as it is (titantf/titan#4386).
+						{
+							g_PlayerIgniteTimer[client.index] = CreateTimer(NPCChaserGetIgniteDelay(bossIndex, difficulty), Timer_SlenderChaseBossAttackIgniteHit, EntIndexToEntRef(client.index), TIMER_FLAG_NO_MAPCHANGE);
+						}
 					}
 					else
 					{

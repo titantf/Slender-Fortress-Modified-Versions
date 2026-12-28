@@ -796,8 +796,8 @@ int NPCChaserProjectileAttackShoot(int bossIndex, int slender, int target, const
 					SetEntProp(projectileEnt,    Prop_Send, "m_iTeamNum",     3, 1);
 					SetEntProp(projectileEnt,    Prop_Send, "m_nSkin",     1, 1);
 					SetEntPropEnt(projectileEnt, Prop_Send, "m_hOwnerEntity", slender);
-					SetEntPropFloat(projectileEnt, Prop_Send, "m_DmgRadius", NPCChaserGetAttackProjectileDamage(bossIndex, attackIndex, difficulty));
-					SetEntPropFloat(projectileEnt, Prop_Send, "m_flDamage",  NPCChaserGetAttackProjectileRadius(bossIndex, attackIndex, difficulty));
+					SetEntPropFloat(projectileEnt, Prop_Send, "m_DmgRadius", NPCChaserGetAttackProjectileRadius(bossIndex, attackIndex, difficulty));
+					SetEntPropFloat(projectileEnt, Prop_Send, "m_flDamage",  NPCChaserGetAttackProjectileDamage(bossIndex, attackIndex, difficulty));
 					SetEntDataFloat(projectileEnt, g_FullDamageData, NPCChaserGetAttackProjectileDamage(bossIndex, attackIndex, difficulty));
 					TeleportEntity(projectileEnt, NULL_VECTOR, NULL_VECTOR, velocity);
 					ProjectileSetFlags(projectileEnt, PROJ_GRENADE);
@@ -981,7 +981,7 @@ static Action Hook_ProjectileTouch(int entity, int other)
 						TF2_IgnitePlayer(other, other);
 						TF2_RemoveCondition(other, TFCond_Gas);
 					}
-					RemoveEntity(other);
+					RemoveEntity(entity);
 				}
 			}
 		}
