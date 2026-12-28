@@ -1431,6 +1431,7 @@ static Action Command_RemoveSlender(int client,int args)
 		NPCStopMusic();
 	}
 
+	KillProxiesOfBoss(bossIndex);
 	NPCRemove(bossIndex);
 
 	CPrintToChat(client, "{royalblue}%t {default}%T", "SF2 Prefix", "SF2 Removed Boss", client);
@@ -1453,6 +1454,7 @@ static Action Command_RemoveAllSlenders(int client,int args)
 			{
 				continue;
 			}
+			KillProxiesOfBoss(npcIndex);
 			NPCRemove(npcIndex);
 		}
 		CPrintToChat(client, "{royalblue}%t {default}Removed all bosses.", "SF2 Prefix", client);

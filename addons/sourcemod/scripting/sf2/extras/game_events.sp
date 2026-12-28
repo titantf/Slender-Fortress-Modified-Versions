@@ -590,7 +590,8 @@ Action Event_PlayerSpawn(Handle event, const char[] name, bool dB)
 	g_PlayerTrapped[client] = false;
 	g_PlayerTrapCount[client] = 0;
 
-	g_PlayerRandomClassNumber[client] = 1;
+	// Who comes in after a Class Scramble started gets a random class at the next page too.
+	g_PlayerRandomClassNumber[client] = SF_SpecialRound(SPECIALROUND_CLASSSCRAMBLE) ? GetRandomInt(1, 9) : 1;
 
 	if (IsPlayerAlive(client) && IsClientParticipating(client))
 	{

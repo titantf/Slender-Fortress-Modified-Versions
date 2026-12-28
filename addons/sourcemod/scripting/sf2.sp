@@ -1600,6 +1600,11 @@ static Action Timer_GlobalGameFrame(Handle timer)
 					{
 						continue;
 					}
+					// A proxy of a player who is away only stands there and takes the place of somebody who plays.
+					if (!IsFakeClient(client) && AFK_IsAway(client))
+					{
+						continue;
+					}
 					if (g_PlayerProxy[client])
 					{
 						continue;
@@ -8100,6 +8105,13 @@ static void SelectStartingBossesForRound()
 			if (g_NewBossRoundNew)
 			{
 				ArrayList bossList = GetNewBossRoundProfileList();
+
+				// The list starts over when every boss had a round: the boss of the last round does not come again at once.
+				int lastBoss = bossList.FindString(g_RoundBossProfile);
+				if (lastBoss != -1 && bossList.Length > 1)
+				{
+					bossList.Erase(lastBoss);
+				}
 
 				bossList.GetString(GetRandomInt(0, bossList.Length - 1), g_NewBossRoundProfileRoundProfile, sizeof(g_NewBossRoundProfileRoundProfile));
 

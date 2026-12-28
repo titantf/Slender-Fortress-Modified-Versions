@@ -434,7 +434,8 @@ static ArrayList SpecialEnabledList()
 		{
 			AddSpecialRoundToList(SPECIALROUND_INSANEDIFFICULTY, enabledRounds);
 		}
-		if (!SF_SpecialRound(SPECIALROUND_LIGHTSOUT) && !g_NightvisionEnabledConVar.BoolValue && !SF_SpecialRound(SPECIALROUND_NOULTRAVISION) && !SF_IsBoxingMap())
+		// Of these light rounds the later one ends the earlier one, so they do not come together.
+		if (!SF_SpecialRound(SPECIALROUND_LIGHTSOUT) && !SF_SpecialRound(SPECIALROUND_NIGHTVISION) && !SF_SpecialRound(SPECIALROUND_INFINITEFLASHLIGHT) && !g_NightvisionEnabledConVar.BoolValue && !SF_SpecialRound(SPECIALROUND_NOULTRAVISION) && !SF_IsBoxingMap())
 		{
 			AddSpecialRoundToList(SPECIALROUND_LIGHTSOUT, enabledRounds);
 		}
@@ -446,7 +447,7 @@ static ArrayList SpecialEnabledList()
 		{
 			AddSpecialRoundToList(SPECIALROUND_NOGRACE, enabledRounds);
 		}
-		if (!SF_SpecialRound(SPECIALROUND_NIGHTVISION) && !g_NightvisionEnabledConVar.BoolValue && !SF_IsBoxingMap())
+		if (!SF_SpecialRound(SPECIALROUND_NIGHTVISION) && !SF_SpecialRound(SPECIALROUND_LIGHTSOUT) && !SF_SpecialRound(SPECIALROUND_NOULTRAVISION) && !g_NightvisionEnabledConVar.BoolValue && !SF_IsBoxingMap())
 		{
 			AddSpecialRoundToList(SPECIALROUND_NIGHTVISION, enabledRounds);
 		}
@@ -454,7 +455,7 @@ static ArrayList SpecialEnabledList()
 		{
 			AddSpecialRoundToList(SPECIALROUND_DOUBLEROULETTE, enabledRounds);
 		}
-		if (!SF_SpecialRound(SPECIALROUND_INFINITEFLASHLIGHT) && !SF_SpecialRound(SPECIALROUND_NIGHTVISION) && !g_NightvisionEnabledConVar.BoolValue && !SF_IsBoxingMap() && !g_RoundInfiniteFlashlight)
+		if (!SF_SpecialRound(SPECIALROUND_INFINITEFLASHLIGHT) && !SF_SpecialRound(SPECIALROUND_LIGHTSOUT) && !SF_SpecialRound(SPECIALROUND_NIGHTVISION) && !g_NightvisionEnabledConVar.BoolValue && !SF_IsBoxingMap() && !g_RoundInfiniteFlashlight)
 		{
 			AddSpecialRoundToList(SPECIALROUND_INFINITEFLASHLIGHT, enabledRounds);
 		}

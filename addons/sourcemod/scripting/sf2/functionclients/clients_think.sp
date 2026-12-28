@@ -35,6 +35,18 @@ static bool ClientSeesChasingBoss(int client, int bossIndex)
 	return sees[client][bossIndex];
 }
 
+/** Whether the player looks at this alerted boss, from a look at most 0.1 seconds old. */
+static bool ClientLooksAtAlertedBoss(int client, int bossIndex)
+{
+	static int lastLook[MAXTF2PLAYERS][MAX_BOSSES];
+	static bool looks[MAXTF2PLAYERS][MAX_BOSSES];
+	if (ClientLookIsDue(lastLook[client][bossIndex], client + bossIndex))
+	{
+		looks[client][bossIndex] = PlayerCanSeeSlender(client, bossIndex);
+	}
+	return looks[client][bossIndex];
+}
+
 /** Gives the body its normal size back. Writes only what is different: a write sends the player to everybody again. */
 static void ClientKeepNormalSize(int client)
 {
@@ -201,7 +213,6 @@ void Hook_ClientPreThink(int client)
 
 					if (!inDanger)
 					{
-						int state;
 						for (int i = 0; i < MAX_BOSSES; i++)
 						{
 							if (NPCGetUniqueID(i) == -1)
@@ -211,9 +222,9 @@ void Hook_ClientPreThink(int client)
 
 							if (NPCGetType(i) == SF2BossType_Chaser)
 							{
-								if (state == STATE_ALERT)
+								if (g_SlenderState[i] == STATE_ALERT)
 								{
-									if (PlayerCanSeeSlender(client, i))
+									if (ClientLooksAtAlertedBoss(client, i))
 									{
 										inDanger = true;
 										ClientSetScareBoostEndTime(client, GetGameTime() + 5.0);
@@ -1139,7 +1150,7 @@ Action Timer_ClientRechargeSprint(Handle timer, any userid)
 	}
 
 	float velSpeed[3];
-	GetEntPropVector(client, Prop_Data, "m_vecBaseVelocity", velSpeed);
+	GetEntPropVector(client, Prop_Data, "m_vecAbsVelocity", velSpeed);
 	float speed = GetVectorLength(velSpeed, true);
 
 	if (timer != g_PlayerSprintTimer[client])
@@ -1300,7 +1311,7 @@ void ClientOnJump(int client)
 		if (!IsRoundEnding() && !IsRoundInWarmup() && !DidClientEscape(client))
 		{
 			int override = g_PlayerInfiniteSprintOverrideConVar.IntValue;
-			if ((!g_IsRoundInfiniteSprint && override != 1) || override == 0 && !g_PlayerTrapped[client])
+			if (((!g_IsRoundInfiniteSprint && override != 1) || override == 0) && !g_PlayerTrapped[client])
 			{
 				if (g_PlayerSprintPoints[client] >= 2)
 				{

@@ -276,7 +276,8 @@ int Menu_ProxyAsk(Handle menu, MenuAction action,int param1,int param2)
 					{
 						if (param2 == 0)
 						{
-							bool ignoreVisibility = false;
+							// The same maps as in the choice of the place: there a proxy may appear in sight.
+							bool ignoreVisibility = SF_IsBoxingMap() || SF_IsRaidMap() || SF_IsProxyMap() || SF_BossesChaseEndlessly();
 							int spawnPointEnt = g_PlayerProxyAskSpawnPoint[param1];
 							float spawnPos[3];
 
@@ -285,9 +286,9 @@ int Menu_ProxyAsk(Handle menu, MenuAction action,int param1,int param2)
 								GetEntPropVector(spawnPointEnt, Prop_Data, "m_vecAbsOrigin", spawnPos);
 
 								SF2PlayerProxySpawnEntity spawnPoint = SF2PlayerProxySpawnEntity(spawnPointEnt);
-								if (spawnPoint.IsValid())
+								if (spawnPoint.IsValid() && spawnPoint.IgnoreVisibility)
 								{
-									ignoreVisibility = spawnPoint.IgnoreVisibility;
+									ignoreVisibility = true;
 								}
 							}
 							else
@@ -619,6 +620,18 @@ void ProxyDeathAnimation(any client)
 		{
 			g_ClientFrame[client]++;
 			RequestFrame(ProxyDeathAnimation,client);
+		}
+	}
+}
+
+/** Ends the proxies of a boss that is taken out of the round: without him nothing scales their damage. */
+void KillProxiesOfBoss(int bossIndex)
+{
+	for (int client = 1; client <= MaxClients; client++)
+	{
+		if (IsClientInGame(client) && IsPlayerAlive(client) && g_PlayerProxy[client] && NPCGetFromUniqueID(g_PlayerProxyMaster[client]) == bossIndex)
+		{
+			SDKHooks_TakeDamage(client, client, client, 9001.0, DMG_PREVENT_PHYSICS_FORCE, _, view_as<float>({ 0.0, 0.0, 0.0 }));
 		}
 	}
 }
