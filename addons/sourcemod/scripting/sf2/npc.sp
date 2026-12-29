@@ -951,6 +951,14 @@ static Action BossMusic(Handle timer,any bossIndex)
 				}
 			}
 			timerMusic = CreateTimer(time,BossMusic,bossIndex,TIMER_FLAG_NO_MAPCHANGE);
+			// The song ended and was stopped above, so it starts from its beginning for everybody who hears it.
+			for (int i = 1; i <= MaxClients; i++)
+			{
+				if (IsValidClient(i))
+				{
+					ClientUpdateMusicSystem(i);
+				}
+			}
 			return Plugin_Continue;
 		}
 		NPCStopMusic();
