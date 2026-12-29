@@ -42,6 +42,10 @@ void ClientResetHints(int client)
 void ClientShowHint(int client,int hint)
 {
 	g_PlayerHints[client][hint] = true;
+	if (!g_PlayerPreferences[client].PlayerPreference_ShowHints) // "Toggle hints" in !slsettings
+	{
+		return;
+	}
 
 	switch (hint)
 	{

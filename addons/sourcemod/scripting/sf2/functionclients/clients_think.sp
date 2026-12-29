@@ -306,7 +306,7 @@ void Hook_ClientPreThink(int client)
 									sprintSpeed += (sprintSpeed * 0.03);
 								}
 							}
-							case 239: // Gloves of Running Urgently
+							case 239, 1084, 1100: // Gloves of Running Urgently, the Festive ones, Bread Bite
 							{
 								if (GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") == weaponEnt)
 								{
