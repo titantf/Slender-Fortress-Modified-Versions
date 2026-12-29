@@ -31,6 +31,9 @@ shows every change.
   their difficulty when nobody votes. Double Players needs somebody who waits, Escape Tickets and Last Resort need an exit,
   and 2Double adds a boxing boss on a boxing map.
 - MODified Bosses is not drawn in a round whose boss somebody chose (`sf2_boss_profile_override`): it would remove that boss.
+- A boss that staff choose while the server still waits for players comes in round 1. A choice left from the last map is gone.
+- Multi Effect: the 9001 damage or the heal that one player rolls does not count for the others in the same swing, and the
+  heal gives the damage of the swing, not always 450 health.
 - A player caught by a hallucination goes back alive, also when the fake boss is gone before the camera ends.
   They count as alive in the round while the camera runs.
 - The camping distance to a boss works in units, traps are counted anew each round, and the PvP entity search runs only

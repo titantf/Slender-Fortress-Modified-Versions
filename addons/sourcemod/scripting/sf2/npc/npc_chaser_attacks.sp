@@ -359,10 +359,10 @@ Action Timer_SlenderChaseBossAttack(Handle timer, any entref)
 
 	bool attackEliminated = !!(NPCGetFlags(bossIndex) & SFF_ATTACKWAITERS);
 
-	float damage = NPCChaserGetAttackDamage(bossIndex, attackIndex, difficulty);
+	float attackDamage = NPCChaserGetAttackDamage(bossIndex, attackIndex, difficulty);
 	if (SF_SpecialRound(SPECIALROUND_TINYBOSSES))
 	{
-		damage *= 0.5;
+		attackDamage *= 0.5;
 	}
 	float damageVsProps = NPCChaserGetAttackDamageVsProps(bossIndex, attackIndex);
 	int damageType = NPCChaserGetAttackDamageType(bossIndex, attackIndex, difficulty);
@@ -704,6 +704,9 @@ Action Timer_SlenderChaseBossAttack(Handle timer, any entref)
 							NormalizeVector(direction, direction);
 							ScaleVector(direction, attackDamageForce);
 
+							// Of this player only: Multi Effect can change it, and the next one in the same swing takes the normal damage.
+							float damage = attackDamage;
+
 							if (SF_SpecialRound(SPECIALROUND_MULTIEFFECT) || g_RenevantMultiEffect)
 							{
 								int effect = GetRandomInt(0, 6);
@@ -739,10 +742,12 @@ Action Timer_SlenderChaseBossAttack(Handle timer, any entref)
 										{
 											case 1, 14, 25, 30:
 											{
-												int newHealth = player.GetProp(Prop_Send, "m_iHealth")+view_as<int>(damage);
+												int health = player.GetProp(Prop_Send, "m_iHealth");
+												int newHealth = health + RoundToNearest(damage);
 												if (newHealth > 450)
 												{
-													newHealth = 450;
+													// Who already has more keeps it.
+													newHealth = health > 450 ? health : 450;
 												}
 												player.ChangeCondition(TFCond_MegaHeal, _, 2.0);
 												player.SetProp(Prop_Send, "m_iHealth", newHealth);

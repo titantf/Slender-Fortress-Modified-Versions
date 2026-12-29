@@ -1113,6 +1113,9 @@ static void StartPlugin()
 	g_RoundFillPending = false;
 	g_RoundEndCount = 0;
 	g_RoundActiveCount = 0;
+	// A boss that was chosen for the last map does not come on this one. A choice while the server still waits for
+	// players is for round 1, so nothing empties this at the start of a round (titantf/titan#5041).
+	g_BossProfileOverrideConVar.SetString("");
 	g_RoundState = SF2RoundState_Invalid;
 	g_RoundMessagesTimer = CreateTimer(200.0, Timer_RoundMessages, _, TIMER_REPEAT | TIMER_FLAG_NO_MAPCHANGE);
 	g_RoundMessagesNum = 0;
@@ -8336,11 +8339,6 @@ void InitializeNewGame()
 	{
 		SetRoundState(SF2RoundState_Grace);
 		SF2_RefreshRestrictions();
-	}
-
-	if (g_RoundActiveCount == 1)
-	{
-		g_BossProfileOverrideConVar.SetString("");
 	}
 
 	HandleSpecialRoundState();
