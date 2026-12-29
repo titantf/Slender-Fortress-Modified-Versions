@@ -44,6 +44,7 @@ shows every change.
   the names of special rounds are no longer cut at 63 letters.
 - "Toggle hints" in `!slsettings` stops the hints. The Festive Gloves of Running Urgently and the Bread Bite give the same
   sprint speed as the Gloves of Running Urgently.
+- A stuck boss that was moved to a free place stays. It was removed in the same moment.
 - Boss music can start again when its file ends: "repeat" "1" in `sound_chase_music`, `sound_chase_visible`,
   `sound_alert_music` or `sound_idle_music` of a boss file. Without it, a file with no loop in it plays once in a chase.
 - From upstream after 7bc3ade0: `new CBaseNPC()` (286b3821), which the CBaseNPC 1.15 include expects.
