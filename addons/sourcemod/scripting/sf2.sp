@@ -3888,6 +3888,10 @@ public void OnClientDisconnect(int client)
 
 	ClientStopProxyForce(client);
 
+	// titan: takes away the copy of the boss that a public death cam shows; without this it stayed on the map until the
+	// next player joined in this slot (titantf/titan#6150)
+	ClientResetDeathCam(client);
+
 	if (SF_IsBoxingMap() && IsRoundInEscapeObjective())
 	{
 		CreateTimer(0.2, Timer_CheckAlivePlayers, _, TIMER_FLAG_NO_MAPCHANGE);

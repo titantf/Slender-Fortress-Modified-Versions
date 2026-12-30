@@ -153,7 +153,7 @@ static int AdminMenu_PlayerForceProxyBoss(Handle menu, MenuAction action,int par
 				{
 					CPrintToChat(param1, "{royalblue}%t {default}%T", "SF2 Prefix", "SF2 Player In Game", param1);
 				}
-				else if (g_PlayerProxy[param1])
+				else if (g_PlayerProxy[client])
 				{
 					CPrintToChat(param1, "{royalblue}%t {default}%T", "SF2 Prefix", "SF2 Player Already A Proxy", param1);
 				}
