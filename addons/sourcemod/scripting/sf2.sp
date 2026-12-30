@@ -8795,6 +8795,8 @@ void CheckRoundWinConditions()
 	int totalCount = 0;
 	int aliveCount = 0;
 	int escapedCount = 0;
+	int aliveBots = 0;
+	int escapedBots = 0;
 
 	for (int i = 1; i <= MaxClients; i++)
 	{
@@ -8803,17 +8805,14 @@ void CheckRoundWinConditions()
 			continue;
 		}
 		totalCount++;
+		bool counted = false;
 		// Who is caught by a hallucination lives on after the scene, so they still count (titantf/titan#4911).
 		bool dying = IsClientInDeathCam(i) && !IsClientInFakeDeathCam(i);
 		if (!SF_SpecialRound(SPECIALROUND_1UP))
 		{
 			if (!g_PlayerEliminated[i] && !dying)
 			{
-				aliveCount++;
-				if (DidClientEscape(i))
-				{
-					escapedCount++;
-				}
+				counted = true;
 			}
 		}
 		else
@@ -8822,13 +8821,35 @@ void CheckRoundWinConditions()
 			bool lifeLeft = g_PlayerIn1UpCondition[i] && !g_PlayerDied1Up[i];
 			if (!g_PlayerEliminated[i] && (!dying || lifeLeft) && !g_PlayerFullyDied1Up[i])
 			{
-				aliveCount++;
-				if (DidClientEscape(i))
-				{
-					escapedCount++;
-				}
+				counted = true;
 			}
 		}
+
+		if (!counted)
+		{
+			continue;
+		}
+		aliveCount++;
+		if (IsFakeClient(i))
+		{
+			aliveBots++;
+		}
+		if (DidClientEscape(i))
+		{
+			escapedCount++;
+			if (IsFakeClient(i))
+			{
+				escapedBots++;
+			}
+		}
+	}
+
+	// People do not wait for the bots that fill the round: while one is still in it, only people count
+	// (titantf/titan#5816).
+	if (aliveCount > aliveBots)
+	{
+		aliveCount -= aliveBots;
+		escapedCount -= escapedBots;
 	}
 
 	if (aliveCount == 0)
