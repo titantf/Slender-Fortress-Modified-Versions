@@ -447,7 +447,7 @@ Action Timer_SlenderBlinkBossThink(Handle timer, any entref)
 
 		if (SF_BossesChaseEndlessly() || SF_IsSlaughterRunMap())
 		{
-			if (!IsValidClient(origTarget) || (IsValidClient(origTarget) && g_PlayerEliminated[origTarget]))
+			if (!IsValidClient(origTarget) || g_PlayerEliminated[origTarget] || DidClientEscape(origTarget))
 			{
 				if (NPCAreAvailablePlayersAlive())
 				{

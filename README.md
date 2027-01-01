@@ -53,6 +53,13 @@ shows every change.
   `sm_sf2_set_difficulty` or `sm_sf2_force_special_round` is refused, not announced. `sm_sf2_force_proxy` gives the real
   reason. The boss commands that need a player say so in the server console.
 - `!slafk on` also works for a player who already counts as away.
+- Bosses hear swings, hits and reloads, not every small sound of a player, such as the "denied" beep.
+- A boss that may not teleport (a boss maker flag, a slaughter run map) keeps that rule when it spawns again.
+- A statue on an endless chase map looks for a new player when its target escaped, and it walks also when a boss that was
+  removed during its entrance had its slot before.
+- A boss that starts to move again after a stand no longer jumps to another place as if it were stuck.
+- `sm_sf2_reloadprofiles` keeps the boss pack of the map and the vote for the next one.
+- An attack without `damage_vs_props` does its normal damage to props and buildings, not 0.
 - From upstream after 7bc3ade0: `new CBaseNPC()` (286b3821), which the CBaseNPC 1.15 include expects.
 - `include/morecolors.inc` is in the repository (More Colors 1.9.1 by Dr. McKay), because the chat change is in it.
 

@@ -2725,7 +2725,7 @@ Action Hook_NormalSound(int clients[64], int &numClients, char sample[PLATFORM_M
 				}
 				case SNDCHAN_ITEM, SNDCHAN_WEAPON:
 				{
-					if (StrContains(sample, "swing", false) || StrContains(sample, "impact", false) != -1 || StrContains(sample, "hit", false) != -1 || StrContains(sample, "slice", false) != -1 || StrContains(sample, "reload", false) != -1 || StrContains(sample, "woosh", false) != -1 || StrContains(sample, "eviction", false) != -1 || StrContains(sample, "holy", false) != -1)
+					if (StrContains(sample, "swing", false) != -1 || StrContains(sample, "miss", false) != -1 || StrContains(sample, "impact", false) != -1 || StrContains(sample, "hit", false) != -1 || StrContains(sample, "slice", false) != -1 || StrContains(sample, "reload", false) != -1 || StrContains(sample, "woosh", false) != -1 || StrContains(sample, "eviction", false) != -1 || StrContains(sample, "holy", false) != -1)
 					{
 						for (int bossIndex = 0; bossIndex < MAX_BOSSES; bossIndex++)
 						{
@@ -5373,7 +5373,8 @@ static Action Timer_SlaughterRunSpawnBosses(Handle timer)
 		{
 			continue;
 		}
-		Npc.UnSpawn();
+		// Without a spawn point only a teleport brings the boss back.
+		Npc.UnSpawn(spawnPoint.Length > 0);
 		if (spawnPoint.Length > 0)
 		{
 			ent = spawnPoint.Get(GetRandomInt(0, spawnPoint.Length - 1));

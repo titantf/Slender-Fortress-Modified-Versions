@@ -1758,7 +1758,7 @@ static Action Command_ReloadProfiles(int client, int args)
 		return Plugin_Continue;
 	}
 
-	ReloadBossProfiles();
+	ReloadBossProfilesOfMap();
 	ReloadRestrictedWeapons();
 	ReloadSpecialRounds();
 	ReloadClassConfigs();
@@ -2294,7 +2294,7 @@ static void NPCSpawn(const char[] output,int ent,int activator, float delay)
 					Npc.GetProfile(profile,sizeof(profile));
 					if (strcmp(profile,targetName) == 0)
 					{
-						Npc.UnSpawn();
+						Npc.UnSpawn(true);
 						float pos[3];
 						GetEntPropVector(ent, Prop_Data, "m_vecOrigin", pos);
 						SpawnSlender(Npc, pos);

@@ -205,9 +205,9 @@ methodmap SF2NPC_BaseNPC
 		SpawnSlender(this, pos);
 	}
 
-	public void UnSpawn()
+	public void UnSpawn(bool keepNoTeleport = false)
 	{
-		RemoveSlender(this.Index);
+		RemoveSlender(this.Index, keepNoTeleport);
 	}
 
 	public void Remove()

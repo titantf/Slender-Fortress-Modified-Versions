@@ -1097,7 +1097,7 @@ static int ParseChaserProfileAttacks(KeyValues kv, SF2ChaserBossProfileData chas
 			{
 				GetProfileDifficultyFloatValues(kv, "damage", attackData.Damage, attackData.Damage);
 
-				attackData.DamageVsProps = kv.GetFloat("damage_vs_props", attackData.DamageVsProps);
+				attackData.DamageVsProps = kv.GetFloat("damage_vs_props", attackData.Damage[1]);
 				GetProfileDifficultyFloatValues(kv, "damageforce", attackData.DamageForce, attackData.DamageForce);
 
 				GetProfileDifficultyNumValues(kv, "damagetype", attackData.DamageType, attackData.DamageType);

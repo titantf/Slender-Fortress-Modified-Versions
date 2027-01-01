@@ -71,7 +71,7 @@ static void OnStartTouchPost(int entity, int toucher)
 		if (boss != SF2_INVALID_NPC)
 		{
 			thisEnt.FireOutput("OnDespawn", toucher);
-			boss.UnSpawn();
+			boss.UnSpawn(true);
 		}
 	}
 }

@@ -2081,6 +2081,7 @@ Action Timer_SlenderChaseBossThink(Handle timer, any entref) //God damn you are 
 		{
 			case STATE_IDLE, STATE_WANDER:
 			{
+				g_LastStuckTime[chaserBoss.Index] = 0.0;
 				g_SlenderTarget[chaserBoss.Index] = INVALID_ENT_REFERENCE;
 				g_SlenderTimeUntilIdle[chaserBoss.Index] = 0.0;
 				g_SlenderTimeUntilAlert[chaserBoss.Index] = 0.0;

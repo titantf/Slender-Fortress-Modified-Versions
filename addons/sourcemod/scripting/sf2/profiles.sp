@@ -423,6 +423,26 @@ void ClearBossProfiles()
 	g_BossProfileData.Clear();
 }
 
+/**
+ * Reads the boss files again in the middle of a map: the pack of this map stays, and so does the vote for the next one.
+ */
+void ReloadBossProfilesOfMap()
+{
+	char nextPack[64], votedPack[64], overruledPack[64];
+	g_BossProfilePackConVar.GetString(nextPack, sizeof(nextPack));
+	g_BossPackVotedConVar.GetString(votedPack, sizeof(votedPack));
+	strcopy(overruledPack, sizeof(overruledPack), g_BossPackOverruled);
+
+	g_BossProfilePackConVar.SetString(mapBossPack);
+	g_BossPackVotedConVar.SetString("");
+
+	ReloadBossProfiles();
+
+	g_BossProfilePackConVar.SetString(nextPack);
+	g_BossPackVotedConVar.SetString(votedPack);
+	strcopy(g_BossPackOverruled, sizeof(g_BossPackOverruled), overruledPack);
+}
+
 void ReloadBossProfiles()
 {
 	if (g_Config != null)

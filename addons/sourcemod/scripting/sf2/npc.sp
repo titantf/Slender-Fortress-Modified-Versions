@@ -2767,7 +2767,7 @@ void SpawnSlender(SF2NPC_BaseNPC Npc, const float pos[3])
 	}
 
 	char profile[SF2_MAX_PROFILE_NAME_LENGTH];
-	Npc.UnSpawn();
+	Npc.UnSpawn(true);
 	Npc.GetProfile(profile,sizeof(profile));
 
 	float truePos[3], trueAng[3];
@@ -2867,6 +2867,10 @@ void SpawnSlender(SF2NPC_BaseNPC Npc, const float pos[3])
 	{
 		case SF2BossType_Statue:
 		{
+			// Left from a chaser that had this slot; a statue never ends them itself.
+			g_SlenderSpawning[bossIndex] = false;
+			g_SlenderInDeathcam[bossIndex] = false;
+
 			npcBoss.flMaxYawRate = 0.0;
 
 			locomotion.SetCallback(LocomotionCallback_IsAbleToJumpAcrossGaps, CanJumpAcrossGaps);
@@ -3231,7 +3235,8 @@ static MRESReturn CBaseAnimating_HandleAnimEvent(int thisInt, DHookParam params)
 	return MRES_Ignored;
 }
 
-void RemoveSlender(int bossIndex)
+// keepNoTeleport: the boss comes back by a spawn, not by a teleport, so the rule that it may not teleport stays.
+void RemoveSlender(int bossIndex, bool keepNoTeleport = false)
 {
 	char profile[SF2_MAX_PROFILE_NAME_LENGTH];
 	NPCGetProfile(bossIndex, profile, sizeof(profile));
@@ -3295,7 +3300,7 @@ void RemoveSlender(int bossIndex)
 			}
 		}
 		int bossFlags = NPCGetFlags(bossIndex);
-		if (SF_IsRaidMap() || SF_BossesChaseEndlessly() || !NPCGetHealthbarState(bossIndex))
+		if (!keepNoTeleport && (SF_IsRaidMap() || SF_BossesChaseEndlessly() || !NPCGetHealthbarState(bossIndex)))
 		{
 			NPCSetFlags(bossIndex, bossFlags & ~SFF_NOTELEPORT);
 		}
