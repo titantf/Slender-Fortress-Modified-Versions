@@ -258,7 +258,7 @@ void SlenderStatueBossProcessMovement(int bossEnt)
 						{
 							if (!IsSpaceOccupied(movePos, HULL_HUMAN_MINS, HULL_HUMAN_MAXS, bossEnt))
 							{
-								pathResolved = false;
+								pathResolved = true;
 								TeleportEntity(bossEnt, movePos, NULL_VECTOR, NULL_VECTOR);
 								float origin[3];
 								loco.SetVelocity(origin);
@@ -285,7 +285,7 @@ void SlenderStatueBossProcessMovement(int bossEnt)
 										area.GetCenter(movePos);
 										if (!IsSpaceOccupied(movePos, HULL_HUMAN_MINS, HULL_HUMAN_MAXS, bossEnt))
 										{
-											pathResolved = false;
+											pathResolved = true;
 											TeleportEntity(bossEnt, movePos, NULL_VECTOR, NULL_VECTOR);
 											float origin[3];
 											loco.SetVelocity(origin);
