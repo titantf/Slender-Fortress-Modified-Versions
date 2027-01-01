@@ -599,6 +599,7 @@ static Action Command_NoPoints(int client,int args)
 	if (afk)
 	{
 		CPrintToChat(client, "%T", "SF2 AFK On", client);
+		AFK_SetTime(client, false); // the away time of the plugin itself ends first: it would turn the next line off again
 		g_PlayerNoPoints[client] = true;
 		AFK_SetTime(client);
 	}
@@ -1272,6 +1273,10 @@ static Action Command_SpawnSlender(int client,int args)
 	{
 		return Plugin_Continue;
 	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 
 	if (args == 0)
 	{
@@ -1306,14 +1311,21 @@ static Action Command_SpawnSlender(int client,int args)
 	return Plugin_Handled;
 }
 
-static Handle g_SpawnAllSlendersTimer[MAXTF2PLAYERS] = { null, ... };
+#define SPAWN_ALL_BOSSES_SECONDS 7.0 // one boss index each 0.1 seconds, and a margin
+
 static int g_SpawnAllBossesCount = 0;
+// Game time a running spawn is over at the latest: it ends by itself when its admin leaves or the map changes.
+static float g_SpawnAllBossesUntil = 0.0;
 
 static Action Command_SpawnAllSlenders(int client,int args)
 {
 	if (!g_Enabled)
 	{
 		return Plugin_Continue;
+	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
 	}
 
 	if (args == 0)
@@ -1338,7 +1350,7 @@ static Action Command_SpawnAllSlenders(int client,int args)
 		delete trace;
 
 		SF2NPC_BaseNPC Npc;
-		for(int npcIndex;npcIndex<=MAX_BOSSES;npcIndex++)
+		for (int npcIndex = 0; npcIndex < MAX_BOSSES; npcIndex++)
 		{
 			Npc = view_as<SF2NPC_BaseNPC>(npcIndex);
 			if (Npc.IsValid())
@@ -1349,15 +1361,16 @@ static Action Command_SpawnAllSlenders(int client,int args)
 	}
 	else
 	{
-		g_SpawnAllBossesCount = 0;
-		if (g_SpawnAllSlendersTimer[client] == null)
-		{
-			g_SpawnAllSlendersTimer[client] = CreateTimer(0.1, Timer_SpawnAllSlenders, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE | TIMER_REPEAT);
-		}
-		else
+		float left = g_SpawnAllBossesUntil - GetGameTime();
+		if (left > 0.0 && left <= SPAWN_ALL_BOSSES_SECONDS)
 		{
 			CPrintToChat(client, "{royalblue}%t {default}Already spawning bosses, please wait...", "SF2 Prefix");
+			return Plugin_Handled;
 		}
+		g_SpawnAllBossesCount = 0;
+		g_SpawnAllBossesUntil = GetGameTime() + SPAWN_ALL_BOSSES_SECONDS;
+		CreateTimer(0.1, Timer_SpawnAllSlenders, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE | TIMER_REPEAT);
+		return Plugin_Handled; // the timer says when it is done
 	}
 
 	CPrintToChat(client, "{royalblue}%t {default}Spawned all bosses at your location.", "SF2 Prefix");
@@ -1372,15 +1385,11 @@ static Action Timer_SpawnAllSlenders(Handle timer, any userid)
 	{
 		return Plugin_Stop;
 	}
-	if (timer != g_SpawnAllSlendersTimer[client.index])
-	{
-		return Plugin_Stop;
-	}
-	if (g_SpawnAllBossesCount >= 64)
+	if (g_SpawnAllBossesCount >= MAX_BOSSES)
 	{
 		CPrintToChat(client.index, "{royalblue}%t {default}Spawned all bosses at your locations.", "SF2 Prefix");
 		g_SpawnAllBossesCount = 0;
-		g_SpawnAllSlendersTimer[client.index] = null;
+		g_SpawnAllBossesUntil = 0.0;
 		return Plugin_Stop;
 	}
 	float eyePos[3], eyeAng[3], endPos[3];
@@ -1810,6 +1819,10 @@ static Action Command_ForceProxy(int client,int args)
 	{
 		return Plugin_Continue;
 	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 
 	if (args < 1)
 	{
@@ -1858,6 +1871,16 @@ static Action Command_ForceProxy(int client,int args)
 		ReplyToCommand(client, "Boss index is invalid! Boss index not active!");
 		return Plugin_Handled;
 	}
+	else if (!(NPCGetFlags(bossIndex) & SFF_PROXIES))
+	{
+		ReplyToCommand(client, "This boss has no proxies!");
+		return Plugin_Handled;
+	}
+	else if (!IsRoundPlaying())
+	{
+		CPrintToChat(client, "{royalblue}%t {default}%T", "SF2 Prefix", "SF2 Cannot Use Command", client);
+		return Plugin_Handled;
+	}
 
 	for (int i = 0; i < target_count; i++)
 	{
@@ -1873,6 +1896,12 @@ static Action Command_ForceProxy(int client,int args)
 		if (!g_PlayerEliminated[target])
 		{
 			CPrintToChat(client, "{royalblue}%t {default}%T", "SF2 Prefix", "SF2 Unable To Perform Action On Player In Round", client, name);
+			continue;
+		}
+
+		if (TF2_GetClientTeam(target) != TFTeam_Blue)
+		{
+			ReplyToCommand(client, "%s is not on BLU: only a player there can be a proxy.", name);
 			continue;
 		}
 
@@ -1967,18 +1996,12 @@ static Action Command_ForceDifficulty(int client,int args)
 
 	int newDifficulty = StringToInt(arg1);
 
-	if (newDifficulty < 1)
+	if (newDifficulty < 1 || newDifficulty > 5)
 	{
-		newDifficulty = 1;
+		ReplyToCommand(client, "Usage: sm_sf2_set_difficulty <difficulty 1-5>");
+		return Plugin_Handled;
 	}
-	else if (newDifficulty > 5)
-	{
-		newDifficulty = 5;
-	}
-	else if (newDifficulty > 0 && newDifficulty < 6)
-	{
-		g_DifficultyConVar.SetInt(newDifficulty);
-	}
+	g_DifficultyConVar.SetInt(newDifficulty);
 
 	switch (newDifficulty)
 	{
@@ -2031,18 +2054,12 @@ static Action Command_ForceSpecialRound(int client,int args)
 
 	int specialRound = StringToInt(arg1);
 
-	if (specialRound < 1)
+	if (specialRound < 1 || specialRound > 38)
 	{
-		specialRound = 1;
+		ReplyToCommand(client, "Usage: sm_sf2_force_special_round <specialround 1-38>");
+		return Plugin_Handled;
 	}
-	else if (specialRound > 38)
-	{
-		specialRound = 38;
-	}
-	else if (specialRound > 0 && specialRound < 39)
-	{
-		g_SpecialRoundOverrideConVar.SetInt(specialRound);
-	}
+	g_SpecialRoundOverrideConVar.SetInt(specialRound);
 
 	switch (specialRound)
 	{
@@ -2209,6 +2226,10 @@ static Action Command_AddSlender(int client,int args)
 	{
 		return Plugin_Continue;
 	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 
 	if (args < 1)
 	{
@@ -2265,7 +2286,7 @@ static void NPCSpawn(const char[] output,int ent,int activator, float delay)
 			}
 			char profile[SF2_MAX_PROFILE_NAME_LENGTH];
 			SF2NPC_BaseNPC Npc;
-			for(int npcIndex;npcIndex<=MAX_BOSSES;npcIndex++)
+			for (int npcIndex = 0; npcIndex < MAX_BOSSES; npcIndex++)
 			{
 				Npc = view_as<SF2NPC_BaseNPC>(npcIndex);
 				if (Npc.IsValid())
@@ -2321,6 +2342,10 @@ static Action Command_AddSlenderFake(int client,int args)
 	if (!g_Enabled)
 	{
 		return Plugin_Continue;
+	}
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
 	}
 
 	if (args < 1)
@@ -2464,6 +2489,10 @@ Action Timer_ForcePlayer(Handle timer, any userid)
 
 static Action Command_AllTalkToggle(int client, int args)
 {
+	if (IsServerConsole(client))
+	{
+		return Plugin_Handled;
+	}
 	g_AdminAllTalk[client] = !g_AdminAllTalk[client];
 	CPrintToChat(client, "{royalblue}%t {default}You will %s hear and speak to all players.", "SF2 Prefix", g_AdminAllTalk[client] ? "now" : "no longer");
 

@@ -49,6 +49,10 @@ shows every change.
   admin menu looks at the chosen player, not at the staff member.
 - Boss music can start again when its file ends: "repeat" "1" in `sound_chase_music`, `sound_chase_visible`,
   `sound_alert_music` or `sound_idle_music` of a boss file. Without it, a file with no loop in it plays once in a chase.
+- Admin commands: `sm_sf2_spawn_all_bosses` works again after its admin left or the map changed. A wrong number in
+  `sm_sf2_set_difficulty` or `sm_sf2_force_special_round` is refused, not announced. `sm_sf2_force_proxy` gives the real
+  reason. The boss commands that need a player say so in the server console.
+- `!slafk on` also works for a player who already counts as away.
 - From upstream after 7bc3ade0: `new CBaseNPC()` (286b3821), which the CBaseNPC 1.15 include expects.
 - `include/morecolors.inc` is in the repository (More Colors 1.9.1 by Dr. McKay), because the chat change is in it.
 
