@@ -4144,7 +4144,7 @@ void SlenderDoDamageEffects(int bossIndex, int attackIndex, SF2_BasePlayer clien
 						}
 						if (client.Team == TFTeam_Red)
 						{
-							CPrintToChatAll("{royalblue}%t {default}%t", "SF2 Prefix", "SF2 Smote target", name, player);
+							CPrintToChatAllRound("%t", "SF2 Smote target", name, player);
 						}
 					}
 					break;
@@ -4179,7 +4179,7 @@ void SlenderDoDamageEffects(int bossIndex, int attackIndex, SF2_BasePlayer clien
 						}
 						if (client.Team == TFTeam_Red)
 						{
-							CPrintToChatAll("{royalblue}%t {default}%t", "SF2 Prefix", "SF2 Smote target", name, player);
+							CPrintToChatAllRound("%t", "SF2 Smote target", name, player);
 						}
 					}
 				}

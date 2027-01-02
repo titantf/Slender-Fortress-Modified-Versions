@@ -96,6 +96,26 @@ stock CPrintToChatAll(const String:message[], any:...) {
 }
 
 /**
+ * titan (#7011): CPrintToChatAll for a line that is part of the round (who escaped, the difficulty of a wave). The two color
+ * codes after the "[SF2]" tag, which nobody sees, tell titan-chattag to take the tag off and put none in; the names in
+ * the line get their name loadout (#1729).
+ */
+stock CPrintToChatAllRound(const String:message[], any:...) {
+	CCheckTrie();
+	decl String:buffer[MAX_BUFFER_LENGTH], String:buffer2[MAX_BUFFER_LENGTH];
+	for(new i = 1; i <= MaxClients; i++) {
+		if(!IsClientInGame(i)) {
+			continue;
+		}
+		SetGlobalTransTarget(i);
+		Format(buffer, sizeof(buffer), "[SF2] \x06\x01%s", message);
+		VFormat(buffer2, sizeof(buffer2), buffer, 2);
+		CReplaceColorCodes(buffer2);
+		CSendMessage(i, buffer2);
+	}
+}
+
+/**
  * Prints a message to a specific client in the chat area.
  * Supports color tags and teamcolor tag.
  * 

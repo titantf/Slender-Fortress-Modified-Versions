@@ -519,7 +519,7 @@ void ClientEscape(int client)
 	{
 		char name[MAX_NAME_LENGTH];
 		FormatEx(name, sizeof(name), "%N", client);
-		CPrintToChatAll("%t", "SF2 Player Escaped", name);
+		CPrintToChatAllRound("%t", "SF2 Player Escaped", name);
 	}
 
 	if (SF_IsRenevantMap() && g_RenevantMarkForDeath)

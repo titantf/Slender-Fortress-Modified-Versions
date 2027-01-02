@@ -2223,7 +2223,7 @@ void OnConVarChanged(Handle cvar, const char[] oldValue, const char[] intValue)
 				EmitSoundToAll(g_SoundNightmareMode[i]);
 			}
 			SpecialRoundGameText("It's Restart Session time!", "leaderboard_streak");
-			CPrintToChatAll("{royalblue}%t {default}Your thirst for blood continues? Very well, let the blood spill. Let the demons feed off your unfortunate soul... Difficulty set to {mediumslateblue}%t!", "SF2 Prefix", "SF2 Calamity Difficulty");
+			CPrintToChatAllRound("Your thirst for blood continues? Very well, let the blood spill. Let the demons feed off your unfortunate soul... Difficulty set to {mediumslateblue}%t!", "SF2 Calamity Difficulty");
 			g_RestartSessionEnabled = true;
 			g_DifficultyConVar.SetInt(Difficulty_Apollyon);
 			g_IgnoreRoundWinConditionsConVar.SetBool(true);
@@ -2319,7 +2319,7 @@ void OnConVarChanged(Handle cvar, const char[] oldValue, const char[] intValue)
 		}
 		else
 		{
-			CPrintToChatAll("{royalblue}%t {default}You're done? Ok. Difficulty set to {darkgray}Apollyon.", "SF2 Prefix");
+			CPrintToChatAllRound("You're done? Ok. Difficulty set to {darkgray}Apollyon.");
 			g_RestartSessionEnabled = false;
 			g_DifficultyConVar.SetInt(Difficulty_Apollyon);
 			g_IgnoreRoundWinConditionsConVar.SetBool(false);
@@ -3149,7 +3149,7 @@ void CollectPage(int page, int activator)
 					NPCGetBossName(_, bossName, sizeof(bossName), buffer);
 					EmitSoundToAll(SR_SOUND_SELECT_BR, _, SNDCHAN_AUTO, _, _, 0.75);
 					SpecialRoundGameText(bossName, "d_purgatory");
-					CPrintToChatAll("{royalblue}%t {default}Next on the roulette: {valve}%s", "SF2 Prefix", bossName); //Minimized HUD
+					CPrintToChatAllRound("Next on the roulette: {valve}%s", bossName); //Minimized HUD
 				}
 				delete selectableBosses;
 			}
@@ -3163,7 +3163,7 @@ void CollectPage(int page, int activator)
 					NPCGetBossName(_, bossName, sizeof(bossName), buffer);
 					EmitSoundToAll(SR_SOUND_SELECT_BR, _, SNDCHAN_AUTO, _, _, 0.75);
 					SpecialRoundGameText(bossName, "d_purgatory");
-					CPrintToChatAll("{royalblue}%t {default}Next on the roulette: {valve}%s", "SF2 Prefix", bossName);
+					CPrintToChatAllRound("Next on the roulette: {valve}%s", bossName);
 				}
 				delete selectableBosses;
 			}
@@ -3171,7 +3171,7 @@ void CollectPage(int page, int activator)
 		else
 		{
 			SpecialRoundGameText("You got lucky, no boss can be added.", "cappoint_progressbar_blocked");
-			CPrintToChatAll("{royalblue}%t {default}You got lucky, no boss can be added.", "SF2 Prefix");
+			CPrintToChatAllRound("You got lucky, no boss can be added.");
 		}
 	}
 
@@ -4099,7 +4099,7 @@ void SetRoundState(SF2RoundState roundState)
 				#endif
 			}
 
-			CPrintToChatAll("{dodgerblue}%t", "SF2 Grace Period End");
+			CPrintToChatAllRound("{dodgerblue}%t", "SF2 Grace Period End");
 		}
 		case SF2RoundState_Active:
 		{
@@ -4229,7 +4229,7 @@ void SetRoundState(SF2RoundState roundState)
 			if (SF_IsBoxingMap())
 			{
 				g_DifficultyConVar.IntValue = Difficulty_Normal;
-				CPrintToChatAll("%t", "SF2 Boxing Initiate");
+				CPrintToChatAllRound("%t", "SF2 Boxing Initiate");
 				CreateTimer(0.2, Timer_CheckAlivePlayers, _, TIMER_FLAG_NO_MAPCHANGE);
 			}
 			else if (SF_IsRenevantMap())
@@ -5217,7 +5217,7 @@ void SetPageCount(int num)
 								averageTime += 5.0;
 							}
 						}
-						CPrintToChatAll("Time before bosses spawn: %f seconds", averageTime);
+						CPrintToChatAllRound("Time before bosses spawn: %f seconds", averageTime);
 						CreateTimer(averageTime, Timer_SlaughterRunSpawnBosses, _, TIMER_FLAG_NO_MAPCHANGE);
 					}
 				}
@@ -6048,7 +6048,7 @@ Action Timer_CheckAlivePlayers(Handle timer)
 				if (g_RoundTime > 120)
 				{
 					SetRoundTime(120);
-					CPrintToChatAll("Only 1 {red}RED{default} player is alive, 2 minutes left on the timer...");
+					CPrintToChatAllRound("Only 1 {red}RED{default} player is alive, 2 minutes left on the timer...");
 					for (int npcIndex = 0; npcIndex < MAX_BOSSES; npcIndex++)
 					{
 						SF2NPC_BaseNPC Npc = SF2NPC_BaseNPC(npcIndex);
@@ -6064,7 +6064,7 @@ Action Timer_CheckAlivePlayers(Handle timer)
 				}
 				else
 				{
-					CPrintToChatAll("Only 1 {red}RED{default} player is alive...");
+					CPrintToChatAllRound("Only 1 {red}RED{default} player is alive...");
 					for (int npcIndex = 0; npcIndex < MAX_BOSSES; npcIndex++)
 					{
 						SF2NPC_BaseNPC Npc = SF2NPC_BaseNPC(npcIndex);
@@ -6087,7 +6087,7 @@ Action Timer_CheckAlivePlayers(Handle timer)
 				if (g_RoundTime > 200)
 				{
 					SetRoundTime(200);
-					CPrintToChatAll("%d {red}RED{default} players are alive, 3 minutes and 20 seconds left on the timer...", clientsNum);
+					CPrintToChatAllRound("%d {red}RED{default} players are alive, 3 minutes and 20 seconds left on the timer...", clientsNum);
 					for (int i = 0; i < clientsNum; i++)
 					{
 						int client = clients[i];
@@ -6097,7 +6097,7 @@ Action Timer_CheckAlivePlayers(Handle timer)
 				}
 				else
 				{
-					CPrintToChatAll("%d {red}RED{default} players are alive...", clientsNum);
+					CPrintToChatAllRound("%d {red}RED{default} players are alive...", clientsNum);
 					for (int i = 0; i < clientsNum; i++)
 					{
 						int client = clients[i];

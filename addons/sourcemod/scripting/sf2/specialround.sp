@@ -354,7 +354,7 @@ static void SpecialRoundCycleFinish()
 		SpecialRoundGetDescriptionChat(g_SpecialRoundType, descChat, sizeof(descChat));
 
 		SpecialRoundGameText(descHud, iconHud);
-		CPrintToChatAll("%t", "SF2 Special Round Announce Chat", descChat); // For those who are using minimized HUD...
+		CPrintToChatAllRound("%t", "SF2 Special Round Announce Chat", descChat); // For those who are using minimized HUD...
 	}
 
 	g_SpecialRoundTimer = CreateTimer(SR_STARTDELAY, Timer_SpecialRoundStart, _, TIMER_FLAG_NO_MAPCHANGE);
@@ -868,17 +868,17 @@ void SpecialRoundStart()
 						case 1:
 						{
 							g_DifficultyConVar.SetInt(Difficulty_Normal);
-							CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {yellow}%t{default}.", "SF2 Prefix", "SF2 Normal Difficulty");
+							CPrintToChatAllRound("The difficulty has been set to {yellow}%t{default}.", "SF2 Normal Difficulty");
 						}
 						case 2:
 						{
 							g_DifficultyConVar.SetInt(Difficulty_Hard);
-							CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {orange}%t{default}.", "SF2 Prefix", "SF2 Hard Difficulty");
+							CPrintToChatAllRound("The difficulty has been set to {orange}%t{default}.", "SF2 Hard Difficulty");
 						}
 						case 3:
 						{
 							g_DifficultyConVar.SetInt(Difficulty_Insane);
-							CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {red}%t{default}.", "SF2 Prefix", "SF2 Insane Difficulty");
+							CPrintToChatAllRound("The difficulty has been set to {red}%t{default}.", "SF2 Insane Difficulty");
 						}
 						case 4:
 						{
@@ -889,7 +889,7 @@ void SpecialRoundStart()
 							FormatEx(sNightmareDisplay, sizeof(sNightmareDisplay), "%T mode!", "SF2 Nightmare Difficulty", LANG_SERVER);
 							SpecialRoundGameText(sNightmareDisplay, "leaderboard_streak");
 							g_DifficultyConVar.SetInt(Difficulty_Nightmare);
-							CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {valve}%t!", "SF2 Prefix", "SF2 Nightmare Difficulty");
+							CPrintToChatAllRound("The difficulty has been set to {valve}%t!", "SF2 Nightmare Difficulty");
 						}
 						case 5:
 						{
@@ -900,49 +900,49 @@ void SpecialRoundStart()
 							FormatEx(sNightmareDisplay, sizeof(sNightmareDisplay), "%T mode!", "SF2 Apollyon Difficulty", LANG_SERVER);
 							SpecialRoundGameText(sNightmareDisplay, "leaderboard_streak");
 							g_DifficultyConVar.SetInt(Difficulty_Apollyon);
-							CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {darkgray}%t!", "SF2 Prefix", "SF2 Apollyon Difficulty");
+							CPrintToChatAllRound("The difficulty has been set to {darkgray}%t!", "SF2 Apollyon Difficulty");
 							int randomQuote = GetRandomInt(1, 8);
 							switch (randomQuote)
 							{
 								case 1:
 								{
 									EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_1);
-									CPrintToChatAll("{purple}Snatcher{default}: Oh no! You're not slipping out of your contract THAT easily.");
+									CPrintToChatAllRound("{purple}Snatcher{default}: Oh no! You're not slipping out of your contract THAT easily.");
 								}
 								case 2:
 								{
 									EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_2);
-									CPrintToChatAll("{purple}Snatcher{default}: You ready to die some more? Great!");
+									CPrintToChatAllRound("{purple}Snatcher{default}: You ready to die some more? Great!");
 								}
 								case 3:
 								{
 									EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_3);
-									CPrintToChatAll("{purple}Snatcher{default}: Live fast, die young, and leave behind a pretty corpse, huh? At least you got two out of three right.");
+									CPrintToChatAllRound("{purple}Snatcher{default}: Live fast, die young, and leave behind a pretty corpse, huh? At least you got two out of three right.");
 								}
 								case 4:
 								{
 									EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_4);
-									CPrintToChatAll("{purple}Snatcher{default}: I love the smell of DEATH in the morning.");
+									CPrintToChatAllRound("{purple}Snatcher{default}: I love the smell of DEATH in the morning.");
 								}
 								case 5:
 								{
 									EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_5);
-									CPrintToChatAll("{purple}Snatcher{default}: Oh ho ho! I hope you don't think one measly death gets you out of your contract. We're only getting started.");
+									CPrintToChatAllRound("{purple}Snatcher{default}: Oh ho ho! I hope you don't think one measly death gets you out of your contract. We're only getting started.");
 								}
 								case 6:
 								{
 									EmitSoundToAll(SNATCHER_APOLLYON_1);
-									CPrintToChatAll("{purple}Snatcher{default}: Ah! It gets better every time!");
+									CPrintToChatAllRound("{purple}Snatcher{default}: Ah! It gets better every time!");
 								}
 								case 7:
 								{
 									EmitSoundToAll(SNATCHER_APOLLYON_2);
-									CPrintToChatAll("{purple}Snatcher{default}: Hope you enjoyed that one kiddo, because there's a lot more where that came from!");
+									CPrintToChatAllRound("{purple}Snatcher{default}: Hope you enjoyed that one kiddo, because there's a lot more where that came from!");
 								}
 								case 8:
 								{
 									EmitSoundToAll(SNATCHER_APOLLYON_3);
-									CPrintToChatAll("{purple}Snatcher{default}: Killing you is hard work, but it pays off. HA HA HA HA HA HA HA HA HA HA");
+									CPrintToChatAllRound("{purple}Snatcher{default}: Killing you is hard work, but it pays off. HA HA HA HA HA HA HA HA HA HA");
 								}
 							}
 						}
@@ -957,17 +957,17 @@ void SpecialRoundStart()
 							case 1:
 							{
 								g_DifficultyConVar.SetInt(Difficulty_Normal);
-								CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {yellow}%t{default}.", "SF2 Prefix", "SF2 Normal Difficulty");
+								CPrintToChatAllRound("The difficulty has been set to {yellow}%t{default}.", "SF2 Normal Difficulty");
 							}
 							case 2:
 							{
 								g_DifficultyConVar.SetInt(Difficulty_Hard);
-								CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {orange}%t{default}.", "SF2 Prefix", "SF2 Hard Difficulty");
+								CPrintToChatAllRound("The difficulty has been set to {orange}%t{default}.", "SF2 Hard Difficulty");
 							}
 							case 3:
 							{
 								g_DifficultyConVar.SetInt(Difficulty_Insane);
-								CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {red}%t{default}.", "SF2 Prefix", "SF2 Insane Difficulty");
+								CPrintToChatAllRound("The difficulty has been set to {red}%t{default}.", "SF2 Insane Difficulty");
 							}
 							case 4:
 							{
@@ -978,7 +978,7 @@ void SpecialRoundStart()
 								FormatEx(sNightmareDisplay, sizeof(sNightmareDisplay), "%T mode!", "SF2 Nightmare Difficulty", LANG_SERVER);
 								SpecialRoundGameText(sNightmareDisplay, "leaderboard_streak");
 								g_DifficultyConVar.SetInt(Difficulty_Nightmare);
-								CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {valve}%t!", "SF2 Prefix", "SF2 Nightmare Difficulty");
+								CPrintToChatAllRound("The difficulty has been set to {valve}%t!", "SF2 Nightmare Difficulty");
 							}
 							case 5:
 							{
@@ -989,49 +989,49 @@ void SpecialRoundStart()
 								FormatEx(sNightmareDisplay, sizeof(sNightmareDisplay), "%T mode!", "SF2 Apollyon Difficulty", LANG_SERVER);
 								SpecialRoundGameText(sNightmareDisplay, "leaderboard_streak");
 								g_DifficultyConVar.SetInt(Difficulty_Apollyon);
-								CPrintToChatAll("{royalblue}%t {default}The difficulty has been set to {darkgray}%t!", "SF2 Prefix", "SF2 Apollyon Difficulty");
+								CPrintToChatAllRound("The difficulty has been set to {darkgray}%t!", "SF2 Apollyon Difficulty");
 								int randomQuote = GetRandomInt(1, 8);
 								switch (randomQuote)
 								{
 									case 1:
 									{
 										EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_1);
-										CPrintToChatAll("{purple}Snatcher{default}: Oh no! You're not slipping out of your contract THAT easily.");
+										CPrintToChatAllRound("{purple}Snatcher{default}: Oh no! You're not slipping out of your contract THAT easily.");
 									}
 									case 2:
 									{
 										EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_2);
-										CPrintToChatAll("{purple}Snatcher{default}: You ready to die some more? Great!");
+										CPrintToChatAllRound("{purple}Snatcher{default}: You ready to die some more? Great!");
 									}
 									case 3:
 									{
 										EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_3);
-										CPrintToChatAll("{purple}Snatcher{default}: Live fast, die young, and leave behind a pretty corpse, huh? At least you got two out of three right.");
+										CPrintToChatAllRound("{purple}Snatcher{default}: Live fast, die young, and leave behind a pretty corpse, huh? At least you got two out of three right.");
 									}
 									case 4:
 									{
 										EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_4);
-										CPrintToChatAll("{purple}Snatcher{default}: I love the smell of DEATH in the morning.");
+										CPrintToChatAllRound("{purple}Snatcher{default}: I love the smell of DEATH in the morning.");
 									}
 									case 5:
 									{
 										EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_5);
-										CPrintToChatAll("{purple}Snatcher{default}: Oh ho ho! I hope you don't think one measly death gets you out of your contract. We're only getting started.");
+										CPrintToChatAllRound("{purple}Snatcher{default}: Oh ho ho! I hope you don't think one measly death gets you out of your contract. We're only getting started.");
 									}
 									case 6:
 									{
 										EmitSoundToAll(SNATCHER_APOLLYON_1);
-										CPrintToChatAll("{purple}Snatcher{default}: Ah! It gets better every time!");
+										CPrintToChatAllRound("{purple}Snatcher{default}: Ah! It gets better every time!");
 									}
 									case 7:
 									{
 										EmitSoundToAll(SNATCHER_APOLLYON_2);
-										CPrintToChatAll("{purple}Snatcher{default}: Hope you enjoyed that one kiddo, because there's a lot more where that came from!");
+										CPrintToChatAllRound("{purple}Snatcher{default}: Hope you enjoyed that one kiddo, because there's a lot more where that came from!");
 									}
 									case 8:
 									{
 										EmitSoundToAll(SNATCHER_APOLLYON_3);
-										CPrintToChatAll("{purple}Snatcher{default}: Killing you is hard work, but it pays off. HA HA HA HA HA HA HA HA HA HA");
+										CPrintToChatAllRound("{purple}Snatcher{default}: Killing you is hard work, but it pays off. HA HA HA HA HA HA HA HA HA HA");
 									}
 								}
 							}
@@ -1387,11 +1387,11 @@ Action Timer_DisplaySpecialRound(Handle timer)
 	SpecialRoundGameText(descHud, iconHud);
 	if (strcmp(descChat, "") != 0)
 	{
-		CPrintToChatAll("%t", "SF2 Special Round Announce Chat", descChat);
+		CPrintToChatAllRound("%t", "SF2 Special Round Announce Chat", descChat);
 	}
 	else
 	{
-		CPrintToChatAll("{dodgerblue}Special round in developement...");
+		CPrintToChatAllRound("{dodgerblue}Special round in developement...");
 	}
 
 	return Plugin_Stop;

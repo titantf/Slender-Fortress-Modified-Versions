@@ -3795,7 +3795,15 @@ void SlenderPrintChatMessage(int bossIndex, int player)
 				}
 				else
 				{
-					CPrintToChatAll("{royalblue}%s{default} %s", prefix, buffer);
+					// titan (#7011): a boss can have its own tag, which stays.
+					if (strcmp(prefix, "[SF2]") == 0)
+					{
+						CPrintToChatAllRound("%s", buffer);
+					}
+					else
+					{
+						CPrintToChatAllRound("{royalblue}%s{default} %s", prefix, buffer);
+					}
 				}
 			}
 		}

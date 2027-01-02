@@ -720,42 +720,42 @@ static int Menu_VoteDifficulty(Handle menu, MenuAction action,int param1,int par
 						case 1:
 						{
 							EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_1);
-							CPrintToChatAll("{purple}Snatcher{default}: Oh no! You're not slipping out of your contract THAT easily.");
+							CPrintToChatAllRound("{purple}Snatcher{default}: Oh no! You're not slipping out of your contract THAT easily.");
 						}
 						case 2:
 						{
 							EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_2);
-							CPrintToChatAll("{purple}Snatcher{default}: You ready to die some more? Great!");
+							CPrintToChatAllRound("{purple}Snatcher{default}: You ready to die some more? Great!");
 						}
 						case 3:
 						{
 							EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_3);
-							CPrintToChatAll("{purple}Snatcher{default}: Live fast, die young, and leave behind a pretty corpse, huh? At least you got two out of three right.");
+							CPrintToChatAllRound("{purple}Snatcher{default}: Live fast, die young, and leave behind a pretty corpse, huh? At least you got two out of three right.");
 						}
 						case 4:
 						{
 							EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_4);
-							CPrintToChatAll("{purple}Snatcher{default}: I love the smell of DEATH in the morning.");
+							CPrintToChatAllRound("{purple}Snatcher{default}: I love the smell of DEATH in the morning.");
 						}
 						case 5:
 						{
 							EmitSoundToAll(HYPERSNATCHER_NIGHTAMRE_5);
-							CPrintToChatAll("{purple}Snatcher{default}: Oh ho ho! I hope you don't think one measly death gets you out of your contract. We're only getting started.");
+							CPrintToChatAllRound("{purple}Snatcher{default}: Oh ho ho! I hope you don't think one measly death gets you out of your contract. We're only getting started.");
 						}
 						case 6:
 						{
 							EmitSoundToAll(SNATCHER_APOLLYON_1);
-							CPrintToChatAll("{purple}Snatcher{default}: Ah! It gets better every time!");
+							CPrintToChatAllRound("{purple}Snatcher{default}: Ah! It gets better every time!");
 						}
 						case 7:
 						{
 							EmitSoundToAll(SNATCHER_APOLLYON_2);
-							CPrintToChatAll("{purple}Snatcher{default}: Hope you enjoyed that one kiddo, because there's a lot more where that came from!");
+							CPrintToChatAllRound("{purple}Snatcher{default}: Hope you enjoyed that one kiddo, because there's a lot more where that came from!");
 						}
 						case 8:
 						{
 							EmitSoundToAll(SNATCHER_APOLLYON_3);
-							CPrintToChatAll("{purple}Snatcher{default}: Killing you is hard work, but it pays off. HA HA HA HA HA HA HA HA HA HA");
+							CPrintToChatAllRound("{purple}Snatcher{default}: Killing you is hard work, but it pays off. HA HA HA HA HA HA HA HA HA HA");
 						}
 					}
 				}
