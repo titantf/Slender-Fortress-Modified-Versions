@@ -715,6 +715,7 @@ ConVar g_PlayerViewbobSprintEnabledConVar;
 ConVar g_PlayerProxyWaitTimeConVar;
 ConVar g_PlayerProxyAskConVar;
 ConVar g_PlayerAFKTimeConVar;
+ConVar g_BotPageShareConVar;
 ConVar g_BlockSuicideDuringRoundConVar;
 ConVar g_RaidMapConVar;
 ConVar g_ProxyMapConVar;
@@ -887,6 +888,7 @@ int g_FlashlightHaloModel = -1;
 #include "sf2/extras/commands.sp"
 #include "sf2/extras/game_events.sp"
 #include "sf2/extras/afk_mode.sp"
+#include "sf2/extras/bot_pages.sp"
 
 SF2LogicRenevantEntity g_RenevantLogicEntity = view_as<SF2LogicRenevantEntity>(-1);
 
@@ -3106,6 +3108,11 @@ static Action Hook_PageOnTakeDamage(int page, int &attacker, int &inflictor, flo
 
 void CollectPage(int page, int activator)
 {
+	if (!BotPages_MayTake(activator))
+	{
+		return;
+	}
+
 	if (g_RoundState == SF2RoundState_Grace)
 	{
 		char noGracePage[PLATFORM_MAX_PATH];
@@ -3196,6 +3203,7 @@ void CollectPage(int page, int activator)
 
 	SetPageCount(g_PageCount + 1);
 	g_PlayerPageCount[activator] += 1;
+	BotPages_OnTaken(activator);
 	// Play page collect sound
 	char pageCollectSound[PLATFORM_MAX_PATH];
 	int pageCollectionSoundPitch = g_PageSoundPitch;

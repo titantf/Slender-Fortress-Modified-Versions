@@ -32,6 +32,7 @@ Action Event_RoundStart(Handle event, const char[] name, bool dB)
 
 	SetPageCount(0);
 	g_PageMax = 0;
+	BotPages_OnRoundStart();
 
 	g_VoteTimer = null;
 	//Stop the music if needed.

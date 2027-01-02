@@ -216,6 +216,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error,int err_max)
 	#if defined _SteamWorks_Included
 	MarkNativeAsOptional("SteamWorks_SetGameDescription");
 	#endif
+	MarkNativeAsOptional("Titan_IsAutoplaying");
 
 	return APLRes_Success;
 }

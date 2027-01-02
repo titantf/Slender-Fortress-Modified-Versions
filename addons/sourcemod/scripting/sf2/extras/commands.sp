@@ -185,6 +185,8 @@ public void OnPluginStart()
 
 	g_PlayerAFKTimeConVar = CreateConVar("sf2_player_afk_time", "60.0", "Amount of time before a player is considered AFK, set to 0 to disable.", _, true, 0.0);
 
+	g_BotPageShareConVar = CreateConVar("sf2_bot_page_share", "0.25", "The part of the pages that all bots together may take while a player is in the round, rounded down. They leave the last page too. 1 = no limit.", _, true, 0.0, true, 1.0);
+
 	g_PlayerInfiniteSprintOverrideConVar = CreateConVar("sf2_player_infinite_sprint_override", "-1", "1 = infinite sprint, 0 = never have infinite sprint, -1 = let the game choose.", _, true, -1.0, true, 1.0);
 	g_PlayerInfiniteFlashlightOverrideConVar = CreateConVar("sf2_player_infinite_flashlight_override", "-1", "1 = infinite flashlight, 0 = never have infinite flashlight, -1 = let the game choose.", _, true, -1.0, true, 1.0);
 	g_PlayerInfiniteBlinkOverrideConVar = CreateConVar("sf2_player_infinite_blink_override", "-1", "1 = infinite blink, 0 = never have infinite blink, -1 = let the game choose.", _, true, -1.0, true, 1.0);

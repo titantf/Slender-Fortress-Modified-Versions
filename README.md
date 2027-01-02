@@ -60,6 +60,8 @@ shows every change.
 - A boss that starts to move again after a stand no longer jumps to another place as if it were stuck.
 - `sm_sf2_reloadprofiles` keeps the boss pack of the map and the vote for the next one.
 - An attack without `damage_vs_props` does its normal damage to props and buildings, not 0.
+- While a player is in the round, all bots together take at most a quarter of the pages, and never the last one
+  (`sf2_bot_page_share`). A player who is away while a bot plays for them counts as a bot.
 - From upstream after 7bc3ade0: `new CBaseNPC()` (286b3821), which the CBaseNPC 1.15 include expects.
 - `include/morecolors.inc` is in the repository (More Colors 1.9.1 by Dr. McKay), because the chat change is in it.
 
