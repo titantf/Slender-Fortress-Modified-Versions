@@ -1022,6 +1022,11 @@ native bool SF2_ClientForceProxy(int client, int bossIndex, const float teleport
 native void SF2_CollectAsPage(int pageEnt, int client);
 
 /**
+ * Whether this client would get a page now. Only a bot can get a no: sf2_bot_page_share.
+ */
+native bool SF2_MayTakePage(int client);
+
+/**
  * Returns the maximum boss count.
  *
  * @return	Maximum boss count.

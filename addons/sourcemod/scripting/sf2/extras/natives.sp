@@ -109,6 +109,7 @@ public APLRes AskPluginLoad2(Handle myself, bool late, char[] error,int err_max)
 	CreateNative("SF2_ClientForceProxy", Native_ClientForceProxy);
 
 	CreateNative("SF2_CollectAsPage", Native_CollectAsPage);
+	CreateNative("SF2_MayTakePage", Native_MayTakePage);
 
 	CreateNative("SF2_GetMaxBossCount", Native_GetMaxBosses);
 	CreateNative("SF2_EntIndexToBossIndex", Native_EntIndexToBossIndex);
@@ -650,6 +651,11 @@ static any Native_CollectAsPage(Handle plugin,int numParams)
 {
 	CollectPage(GetNativeCell(1), GetNativeCell(2));
 	return 0;
+}
+
+static any Native_MayTakePage(Handle plugin,int numParams)
+{
+	return BotPages_MayTake(GetNativeCell(1));
 }
 
 static any Native_GetMaxBosses(Handle plugin,int numParams)
